@@ -1,4 +1,4 @@
-package com.example.family_directory_app
+package fr.dtfh.family_directory
 
 import io.flutter.embedding.android.FlutterActivity
 

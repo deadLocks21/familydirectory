@@ -1,6 +1,6 @@
 {
-    "name": "family_directory_app",
-    "short_name": "family_directory_app",
+    "name": "family_directory",
+    "short_name": "family_directory",
     "start_url": ".",
     "display": "standalone",
     "background_color": "#0175C2",
