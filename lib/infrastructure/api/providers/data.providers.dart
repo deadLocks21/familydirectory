@@ -1,0 +1,92 @@
+import 'package:family_directory/core/application/services/calendar.service.dart';
+import 'package:family_directory/core/application/services/directory.service.dart';
+import 'package:family_directory/core/application/services/household.service.dart';
+import 'package:family_directory/core/application/services/person_edit.service.dart';
+import 'package:family_directory/core/domain/model/egocentric_view.dart';
+import 'package:family_directory/core/domain/services/calendar.repository.dart';
+import 'package:family_directory/core/domain/services/households.repository.dart';
+import 'package:family_directory/core/domain/services/links.repository.dart';
+import 'package:family_directory/core/domain/services/persons.repository.dart';
+import 'package:family_directory/infrastructure/api/dio.calendar.repository.dart';
+import 'package:family_directory/infrastructure/api/dio.households.repository.dart';
+import 'package:family_directory/infrastructure/api/dio.links.repository.dart';
+import 'package:family_directory/infrastructure/api/dio.persons.repository.dart';
+import 'package:family_directory/infrastructure/auth/providers/auth.providers.dart';
+import 'package:family_directory/infrastructure/cache/providers/cache.providers.dart';
+import 'package:family_directory/infrastructure/connectivity/providers/connectivity.providers.dart';
+import 'package:family_directory/infrastructure/in_memory/in_memory.calendar.repository.dart';
+import 'package:family_directory/infrastructure/in_memory/in_memory.households.repository.dart';
+import 'package:family_directory/infrastructure/in_memory/in_memory.links.repository.dart';
+import 'package:family_directory/infrastructure/in_memory/in_memory.persons.repository.dart';
+import 'package:family_directory/infrastructure/providers/app.providers.dart';
+import 'package:riverpod_annotation/riverpod_annotation.dart';
+
+part 'data.providers.g.dart';
+
+@riverpod
+PersonsRepository personsRepository(Ref ref) {
+  if (ref.watch(demoModeProvider)) {
+    ref.keepAlive();
+    return InMemoryPersonsRepository();
+  }
+  return DioPersonsRepository(ref.watch(dioProvider));
+}
+
+@riverpod
+HouseholdsRepository householdsRepository(Ref ref) {
+  if (ref.watch(demoModeProvider)) {
+    ref.keepAlive();
+    return InMemoryHouseholdsRepository();
+  }
+  return DioHouseholdsRepository(ref.watch(dioProvider));
+}
+
+@riverpod
+LinksRepository linksRepository(Ref ref) {
+  if (ref.watch(demoModeProvider)) {
+    ref.keepAlive();
+    return InMemoryLinksRepository();
+  }
+  return DioLinksRepository(ref.watch(dioProvider));
+}
+
+@riverpod
+CalendarRepository calendarRepository(Ref ref) {
+  if (ref.watch(demoModeProvider)) {
+    ref.keepAlive();
+    return InMemoryCalendarRepository();
+  }
+  return DioCalendarRepository(ref.watch(dioProvider));
+}
+
+@riverpod
+DirectoryService directoryService(Ref ref) => DirectoryService(
+  ref.watch(personsRepositoryProvider),
+  ref.watch(personsCacheRepositoryProvider),
+  ref.watch(connectivityServiceProvider),
+);
+
+@riverpod
+PersonEditService personEditService(Ref ref) => PersonEditService(
+  ref.watch(personsRepositoryProvider),
+  ref.watch(linksRepositoryProvider),
+  ref.watch(connectivityServiceProvider),
+);
+
+@riverpod
+HouseholdService householdService(Ref ref) => HouseholdService(
+  ref.watch(householdsRepositoryProvider),
+  ref.watch(connectivityServiceProvider),
+);
+
+@riverpod
+CalendarService calendarService(Ref ref) =>
+    CalendarService(ref.watch(calendarRepositoryProvider));
+
+/// LA vue égocentrée filtrée : source unique d'Annuaire / Carte / Arbre / Anniv.
+/// Se recharge quand le mode admin change.
+@riverpod
+Future<EgocentricView> egocentricView(Ref ref) {
+  final mode = ref.watch(adminModeControllerProvider);
+  return ref.watch(directoryServiceProvider).loadView(mode: mode);
+}
