@@ -1,0 +1,86 @@
+import 'package:family_directory/core/application/dtos/session_state.dart';
+import 'package:family_directory/core/domain/model/enums.dart';
+import 'package:family_directory/core/domain/model/self_person.dart';
+import 'package:family_directory/infrastructure/auth/providers/auth.providers.dart';
+import 'package:family_directory/infrastructure/providers/app.providers.dart';
+import 'package:family_directory/ui/theme/app_colors.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+class SettingsPage extends ConsumerWidget {
+  const SettingsPage({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final colors = context.appColors;
+    final session = ref.watch(sessionControllerProvider);
+    final SelfPerson? me = switch (session) {
+      Authenticated(:final session) => session.person,
+      Claiming(:final session) => session.person,
+      _ => null,
+    };
+    final mode = ref.watch(adminModeControllerProvider);
+    final isSuperAdmin = me?.role == Role.superAdmin;
+
+    return Scaffold(
+      appBar: AppBar(title: const Text('Profil & réglages')),
+      body: ListView(
+        padding: const EdgeInsets.all(16),
+        children: [
+          if (me != null) ...[
+            Card(
+              color: colors.surface,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(18),
+                side: BorderSide(color: colors.outline),
+              ),
+              child: ListTile(
+                leading: CircleAvatar(
+                  backgroundColor: colors.accent,
+                  child: Text(
+                    '${me.firstName.isNotEmpty ? me.firstName[0] : ''}${me.lastName.isNotEmpty ? me.lastName[0] : ''}',
+                    style: TextStyle(color: colors.onAccent, fontWeight: FontWeight.w700),
+                  ),
+                ),
+                title: Text(me.fullName),
+                subtitle: Text(_roleLabel(me.role)),
+              ),
+            ),
+            const SizedBox(height: 16),
+          ],
+          if (isSuperAdmin)
+            Card(
+              color: mode == AdminMode.superView ? colors.accentSoft : colors.surface,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(18),
+                side: BorderSide(color: colors.outline),
+              ),
+              child: SwitchListTile(
+                title: const Text('Mode super admin'),
+                subtitle: Text(
+                  mode == AdminMode.superView
+                      ? 'Tu vois TOUT, à tous les niveaux.'
+                      : 'Expérience bornée (comme un membre/admin).',
+                  style: TextStyle(color: colors.textMuted, fontSize: 12),
+                ),
+                value: mode == AdminMode.superView,
+                onChanged: (_) => ref.read(adminModeControllerProvider.notifier).toggle(),
+              ),
+            ),
+          const SizedBox(height: 16),
+          ListTile(
+            leading: Icon(Icons.logout, color: colors.terracotta),
+            title: Text('Se déconnecter', style: TextStyle(color: colors.terracotta)),
+            onTap: () => ref.read(sessionControllerProvider.notifier).logout(),
+          ),
+        ],
+      ),
+    );
+  }
+
+  String _roleLabel(Role role) => switch (role) {
+    Role.member => 'Membre',
+    Role.admin => 'Admin de branche',
+    Role.superAdmin => 'Super admin',
+  };
+}

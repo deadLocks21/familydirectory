@@ -1,60 +1,61 @@
+import 'package:family_directory/infrastructure/auth/providers/auth.providers.dart';
+import 'package:family_directory/infrastructure/providers/app.providers.dart';
+import 'package:family_directory/ui/router/app_router.dart';
+import 'package:family_directory/ui/theme/app_colors.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:mapbox_maps_flutter/mapbox_maps_flutter.dart' as mb;
 
-import 'package:family_directory/ui/theme/app_colors.dart';
-import 'package:family_directory/ui/widgets/tribu_logo.dart';
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
 
-void main() {
-  runApp(const ProviderScope(child: MaTribuApp()));
+  final container = ProviderContainer();
+  final logger = container.read(loggerProvider);
+  _installErrorHandlers(logger);
+
+  // Token Mapbox (--dart-define MAPBOX_TOKEN) — pour les tuiles de la carte.
+  final token = container.read(mapboxTokenProvider);
+  if (token.isNotEmpty) {
+    try {
+      mb.MapboxOptions.setAccessToken(token);
+    } catch (_) {}
+  }
+
+  // Restaure la session (JWT depuis SharedPreferences) avant d'afficher le routeur.
+  try {
+    await container.read(sessionControllerProvider.notifier).restore();
+  } catch (e, s) {
+    logger.error('session.restore_failed', error: e, stack: s);
+  }
+
+  logger.info('app.started');
+  runApp(UncontrolledProviderScope(container: container, child: const MaTribuApp()));
 }
 
-class MaTribuApp extends StatelessWidget {
+void _installErrorHandlers(dynamic logger) {
+  final defaultOnError = FlutterError.onError;
+  FlutterError.onError = (details) {
+    logger.error('flutter.error', error: details.exception, stack: details.stack);
+    defaultOnError?.call(details);
+  };
+  PlatformDispatcher.instance.onError = (error, stack) {
+    logger.error('dart.uncaught', error: error, stack: stack);
+    return true;
+  };
+}
+
+class MaTribuApp extends ConsumerWidget {
   const MaTribuApp({super.key});
 
   @override
-  Widget build(BuildContext context) {
-    return MaterialApp(
+  Widget build(BuildContext context, WidgetRef ref) {
+    return MaterialApp.router(
       title: 'Ma Tribu',
       debugShowCheckedModeBanner: false,
       theme: AppThemeData.buildLightTheme(),
       darkTheme: AppThemeData.buildDarkTheme(),
-      home: const _BrandSplashPage(),
-    );
-  }
-}
-
-/// Écran d'accueil provisoire : montre le logo le temps de mettre en place
-/// la navigation (Annuaire / Carte / Arbre — cf. BRIEF §11.3).
-class _BrandSplashPage extends StatelessWidget {
-  const _BrandSplashPage();
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = context.appColors;
-    final textTheme = Theme.of(context).textTheme;
-    return Scaffold(
-      body: Center(
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            const TribuLogo(size: 112),
-            const SizedBox(height: 24),
-            Text(
-              'Ma Tribu',
-              style: textTheme.displaySmall?.copyWith(
-                fontWeight: FontWeight.w700,
-                color: colors.textPrimary,
-              ),
-            ),
-            const SizedBox(height: 8),
-            Text(
-              "L'annuaire géolocalisé de toute la famille",
-              textAlign: TextAlign.center,
-              style: textTheme.bodyMedium?.copyWith(color: colors.textMuted),
-            ),
-          ],
-        ),
-      ),
+      routerConfig: ref.watch(appRouterProvider),
     );
   }
 }
