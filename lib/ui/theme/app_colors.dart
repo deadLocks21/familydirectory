@@ -11,6 +11,7 @@
 // famille étendue → beige. Défunt → gris ardoise.
 
 import 'package:flutter/material.dart';
+import 'package:google_fonts/google_fonts.dart';
 
 /// Palette brute (tokens de bas niveau). Ne pas utiliser directement dans l'UI :
 /// toujours passer par [AppColors] / `context.appColors`.
@@ -238,12 +239,22 @@ abstract final class AppThemeData {
   static ThemeData buildDarkTheme() => _build(tribuDarkScheme, AppColors.dark);
 
   static ThemeData _build(ColorScheme scheme, AppColors colors) {
-    return ThemeData(
-      useMaterial3: true,
-      colorScheme: scheme,
+    final base = ThemeData(useMaterial3: true, colorScheme: scheme);
+    // Corps = Inter ; titres / display = Fraunces (serif chaleureuse).
+    final body = GoogleFonts.interTextTheme(base.textTheme);
+    final textTheme = body.copyWith(
+      displayLarge: GoogleFonts.fraunces(textStyle: body.displayLarge),
+      displayMedium: GoogleFonts.fraunces(textStyle: body.displayMedium),
+      displaySmall: GoogleFonts.fraunces(textStyle: body.displaySmall),
+      headlineLarge: GoogleFonts.fraunces(textStyle: body.headlineLarge),
+      headlineMedium: GoogleFonts.fraunces(textStyle: body.headlineMedium),
+      headlineSmall: GoogleFonts.fraunces(textStyle: body.headlineSmall),
+      titleLarge: GoogleFonts.fraunces(textStyle: body.titleLarge),
+    );
+    return base.copyWith(
       scaffoldBackgroundColor: colors.background,
+      textTheme: textTheme,
       extensions: <ThemeExtension<dynamic>>[colors],
-      // textTheme: GoogleFonts.interTextTheme(...) avec les titres en Fraunces — au scaffolding.
     );
   }
 }

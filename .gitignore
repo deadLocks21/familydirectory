@@ -43,3 +43,6 @@ app.*.map.json
 /android/app/debug
 /android/app/profile
 /android/app/release
+
+# Code généré (build_runner : Riverpod + drift) — régénéré via dart run build_runner build
+*.g.dart
