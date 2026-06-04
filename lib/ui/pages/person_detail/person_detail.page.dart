@@ -61,8 +61,13 @@ class PersonDetailPage extends ConsumerWidget {
               const SizedBox(height: 10),
               Center(child: LinkPill(label: person.relationLabel, category: person.category)),
               const SizedBox(height: 24),
-              if (person.age != null && !person.isDeceased)
-                _InfoTile(icon: Icons.cake_outlined, label: '${person.age} ans'),
+              if (person.birthDate != null && !person.isDeceased)
+                _InfoTile(
+                  icon: Icons.cake_outlined,
+                  label: person.age != null
+                      ? '${_formatDate(person.birthDate!)} · ${person.age} ans'
+                      : _formatDate(person.birthDate!),
+                ),
               if (person.isDeceased && person.deathYear != null)
                 _InfoTile(icon: Icons.local_florist_outlined, label: 'Décédé·e en ${person.deathYear}'),
               if (person.phoneNumber != null)
@@ -88,6 +93,9 @@ class PersonDetailPage extends ConsumerWidget {
   }
 
 }
+
+String _formatDate(DateTime d) =>
+    '${d.day.toString().padLeft(2, '0')}/${d.month.toString().padLeft(2, '0')}/${d.year}';
 
 class _InfoTile extends StatelessWidget {
   final IconData icon;
