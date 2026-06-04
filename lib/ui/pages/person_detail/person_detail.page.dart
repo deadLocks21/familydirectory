@@ -17,9 +17,22 @@ class PersonDetailPage extends ConsumerWidget {
     final colors = context.appColors;
     final viewAsync = ref.watch(egocentricViewProvider);
     final online = ref.watch(connectivityStatusProvider).value ?? true;
+    final editable = viewAsync.value?.persons.where((p) => p.id == personId).firstOrNull;
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Fiche')),
+      appBar: AppBar(
+        title: const Text('Fiche'),
+        actions: [
+          if (editable != null && editable.canEdit)
+            IconButton(
+              tooltip: 'Modifier la fiche',
+              icon: const Icon(Icons.settings_outlined),
+              onPressed: online
+                  ? () => showPersonEditSheet(context, ref, existing: editable)
+                  : null,
+            ),
+        ],
+      ),
       body: viewAsync.when(
         loading: () => const Center(child: CircularProgressIndicator()),
         error: (e, _) => Center(child: Text('$e')),
@@ -67,16 +80,6 @@ class PersonDetailPage extends ConsumerWidget {
                     style: TextStyle(color: colors.textMuted, fontSize: 12),
                   ),
                 ),
-              if (person.canEdit) ...[
-                const SizedBox(height: 28),
-                FilledButton.icon(
-                  onPressed: online
-                      ? () => showPersonEditSheet(context, ref, existing: domain)
-                      : null,
-                  icon: const Icon(Icons.edit_outlined),
-                  label: const Text('Modifier la fiche'),
-                ),
-              ],
             ],
           );
         },
