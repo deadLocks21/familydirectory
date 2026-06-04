@@ -22,22 +22,31 @@ class HouseholdDetailPage extends ConsumerWidget {
     final service = ref.watch(directoryServiceProvider);
     final online = ref.watch(connectivityStatusProvider).value ?? true;
 
+    // Le foyer est éditable si l'on peut éditer au moins un de ses habitants
+    // (droits serveur via canEdit) — sinon, pas de roue crantée.
+    final viewData = viewAsync.value;
+    final editableHousehold = viewData == null
+        ? null
+        : service.householdById(viewData, householdId);
+    final canEditHousehold = editableHousehold?.residents.any((r) => r.canEdit) ?? false;
+
     return Scaffold(
       appBar: AppBar(
         title: const Text('Foyer'),
         actions: [
-          IconButton(
-            tooltip: 'Modifier le foyer',
-            icon: const Icon(Icons.settings_outlined),
-            onPressed: online
-                ? () {
-                    final household = viewAsync.value?.householdById(householdId);
-                    if (household != null) {
-                      showHouseholdEditSheet(context, ref, household: household);
+          if (canEditHousehold)
+            IconButton(
+              tooltip: 'Modifier le foyer',
+              icon: const Icon(Icons.settings_outlined),
+              onPressed: online && editableHousehold != null
+                  ? () {
+                      final household = viewData!.householdById(householdId);
+                      if (household != null) {
+                        showHouseholdEditSheet(context, ref, household: household);
+                      }
                     }
-                  }
-                : null,
-          ),
+                  : null,
+            ),
         ],
       ),
       body: viewAsync.when(
