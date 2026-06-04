@@ -1,7 +1,5 @@
 import 'package:familydirectory/core/domain/model/enums.dart';
-import 'package:familydirectory/core/domain/services/logger.service.dart';
 import 'package:familydirectory/infrastructure/geocoding/mapbox_geocoding.service.dart';
-import 'package:familydirectory/infrastructure/logger/console_logger.service.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 part 'app.providers.g.dart';
@@ -25,9 +23,6 @@ MapboxGeocodingService mapboxGeocoding(Ref ref) =>
 @Riverpod(keepAlive: true)
 String appVersion(Ref ref) =>
     const String.fromEnvironment('APP_VERSION', defaultValue: '1.0.0');
-
-@Riverpod(keepAlive: true)
-LoggerService logger(Ref ref) => const ConsoleLoggerService();
 
 /// Mode du super admin (normal ↔ super), piloté depuis Réglages (BRIEF §8.4).
 @Riverpod(keepAlive: true)

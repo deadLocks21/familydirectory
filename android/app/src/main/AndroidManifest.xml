@@ -1,4 +1,8 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- Requise pour les builds release : trafic réseau (API, tuiles Mapbox,
+         export des logs OTLP/HTTP vers Signoz). Les manifests debug/profile la
+         déclarent à part pour l'outillage Flutter. -->
+    <uses-permission android:name="android.permission.INTERNET"/>
     <application
         android:label="familydirectory"
         android:name="${applicationName}"
