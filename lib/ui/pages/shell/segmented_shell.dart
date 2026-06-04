@@ -3,6 +3,7 @@ import 'package:familydirectory/ui/pages/person_edit/person_edit_sheet.dart';
 import 'package:familydirectory/ui/router/app_router.dart';
 import 'package:familydirectory/ui/theme/app_colors.dart';
 import 'package:familydirectory/ui/widgets/offline_banner.dart';
+import 'package:familydirectory/ui/widgets/tribu_bottom_bar.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -50,31 +51,39 @@ class SegmentedShell extends ConsumerWidget {
               icon: const Icon(Icons.person_add_alt),
               label: const Text('Ajouter'),
             ),
+      bottomNavigationBar: TribuBottomBar(
+        selectedIndex: index,
+        onChanged: (i) {
+          switch (i) {
+            case 1:
+              context.go(AppRoutes.map);
+            case 2:
+              context.go(AppRoutes.tree);
+            default:
+              context.go(AppRoutes.directory);
+          }
+        },
+        items: const [
+          TribuBottomBarItem(
+            icon: Icons.list_outlined,
+            selectedIcon: Icons.list,
+            label: 'Annuaire',
+          ),
+          TribuBottomBarItem(
+            icon: Icons.map_outlined,
+            selectedIcon: Icons.map,
+            label: 'Carte',
+          ),
+          TribuBottomBarItem(
+            icon: Icons.account_tree_outlined,
+            selectedIcon: Icons.account_tree,
+            label: 'Arbre',
+          ),
+        ],
+      ),
       body: Column(
         children: [
           if (!online) const OfflineBanner(),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
-            child: SegmentedButton<int>(
-              segments: const [
-                ButtonSegment(value: 0, label: Text('Annuaire'), icon: Icon(Icons.list)),
-                ButtonSegment(value: 1, label: Text('Carte'), icon: Icon(Icons.map_outlined)),
-                ButtonSegment(value: 2, label: Text('Arbre'), icon: Icon(Icons.account_tree_outlined)),
-              ],
-              selected: {index},
-              showSelectedIcon: false,
-              onSelectionChanged: (s) {
-                switch (s.first) {
-                  case 1:
-                    context.go(AppRoutes.map);
-                  case 2:
-                    context.go(AppRoutes.tree);
-                  default:
-                    context.go(AppRoutes.directory);
-                }
-              },
-            ),
-          ),
           Expanded(child: child),
         ],
       ),
