@@ -82,14 +82,21 @@ class HouseholdDetailPage extends ConsumerWidget {
                   letterSpacing: 0.3,
                 ),
               ),
-              const SizedBox(height: 4),
+              const SizedBox(height: 8),
               for (final p in household.residents)
-                ListTile(
-                  contentPadding: EdgeInsets.zero,
-                  leading: PersonAvatar(person: p, radius: 20),
-                  title: Text(p.fullName),
-                  trailing: LinkPill(label: p.relationLabel, category: p.category),
-                  onTap: () => context.push(AppRoutes.person(p.id)),
+                Card(
+                  margin: const EdgeInsets.only(bottom: 10),
+                  color: colors.surface,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(16),
+                    side: BorderSide(color: colors.outline),
+                  ),
+                  child: ListTile(
+                    leading: PersonAvatar(person: p, radius: 20),
+                    title: Text(p.fullName),
+                    trailing: LinkPill(label: p.relationLabel, category: p.category),
+                    onTap: () => context.push(AppRoutes.person(p.id)),
+                  ),
                 ),
             ],
           );
