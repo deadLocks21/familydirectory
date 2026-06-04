@@ -7,7 +7,6 @@ class Household {
   final String? addressLine2;
   final String? postalCode;
   final String city;
-  final String? region;
   final String country;
   final double? latitude;
   final double? longitude;
@@ -20,7 +19,6 @@ class Household {
     this.addressLine1,
     this.addressLine2,
     this.postalCode,
-    this.region,
     this.latitude,
     this.longitude,
   });
@@ -44,7 +42,6 @@ class Household {
     addressLine2: json['address_line2'] as String?,
     postalCode: json['postal_code'] as String?,
     city: json['city'] as String,
-    region: json['region'] as String?,
     country: json['country'] as String,
     latitude: (json['latitude'] as num?)?.toDouble(),
     longitude: (json['longitude'] as num?)?.toDouble(),
@@ -57,7 +54,6 @@ class Household {
     'address_line2': addressLine2,
     'postal_code': postalCode,
     'city': city,
-    'region': region,
     'country': country,
     'latitude': latitude,
     'longitude': longitude,

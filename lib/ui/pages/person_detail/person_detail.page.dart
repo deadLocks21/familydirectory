@@ -57,7 +57,7 @@ class PersonDetailPage extends ConsumerWidget {
               if (household != null)
                 _InfoTile(
                   icon: Icons.home_outlined,
-                  label: person.exactAddress ?? '${household.city}${household.region != null ? ', ${household.region}' : ''}',
+                  label: person.exactAddress ?? household.city,
                 ),
               if (person.tier.name == 'extended')
                 Padding(

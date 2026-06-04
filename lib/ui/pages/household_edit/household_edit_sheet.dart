@@ -36,7 +36,6 @@ class _HouseholdEditSheetState extends ConsumerState<_HouseholdEditSheet> {
   late final TextEditingController _line1;
   late final TextEditingController _postal;
   late final TextEditingController _city;
-  late final TextEditingController _region;
   late final TextEditingController _country;
 
   bool _saving = false;
@@ -50,13 +49,12 @@ class _HouseholdEditSheetState extends ConsumerState<_HouseholdEditSheet> {
     _line1 = TextEditingController(text: h.addressLine1 ?? '');
     _postal = TextEditingController(text: h.postalCode ?? '');
     _city = TextEditingController(text: h.city);
-    _region = TextEditingController(text: h.region ?? '');
     _country = TextEditingController(text: h.country);
   }
 
   @override
   void dispose() {
-    for (final c in [_label, _line1, _postal, _city, _region, _country]) {
+    for (final c in [_label, _line1, _postal, _city, _country]) {
       c.dispose();
     }
     super.dispose();
@@ -80,7 +78,6 @@ class _HouseholdEditSheetState extends ConsumerState<_HouseholdEditSheet> {
               addressLine1: _line1.text.trim(),
               postalCode: _postal.text.trim(),
               city: _city.text.trim(),
-              region: _region.text.trim().isEmpty ? null : _region.text.trim(),
               country: _country.text.trim().isEmpty ? 'France' : _country.text.trim(),
             ),
             mode: mode,
@@ -141,14 +138,6 @@ class _HouseholdEditSheetState extends ConsumerState<_HouseholdEditSheet> {
                 ),
               ),
             ],
-          ),
-          const SizedBox(height: 12),
-          TextField(
-            controller: _region,
-            decoration: const InputDecoration(
-              labelText: 'Région (optionnel)',
-              border: OutlineInputBorder(),
-            ),
           ),
           const SizedBox(height: 12),
           TextField(

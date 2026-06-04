@@ -5,7 +5,6 @@ class HouseholdDto {
   final String id;
   final String? label;
   final String city;
-  final String? region;
   final String oneLineAddress;
   final bool hasExactAddress;
   final List<PersonDto> residents;
@@ -14,7 +13,6 @@ class HouseholdDto {
     required this.id,
     required this.label,
     required this.city,
-    required this.region,
     required this.oneLineAddress,
     required this.hasExactAddress,
     required this.residents,

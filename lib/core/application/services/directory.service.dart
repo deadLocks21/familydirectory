@@ -89,7 +89,6 @@ class DirectoryService {
           id: entry.key,
           label: household.label,
           city: household.city,
-          region: household.region,
           oneLineAddress: household.oneLineAddress,
           hasExactAddress: household.hasExactAddress,
           residents: entry.value,

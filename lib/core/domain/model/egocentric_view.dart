@@ -103,7 +103,6 @@ class NewHousehold {
   final String? addressLine2;
   final String postalCode;
   final String city;
-  final String? region;
   final String country;
   final String? assignPersonId;
 
@@ -114,7 +113,6 @@ class NewHousehold {
     required this.country,
     this.label,
     this.addressLine2,
-    this.region,
     this.assignPersonId,
   });
 
@@ -124,7 +122,6 @@ class NewHousehold {
     if (addressLine2 != null) 'address_line2': addressLine2,
     'postal_code': postalCode,
     'city': city,
-    if (region != null) 'region': region,
     'country': country,
     if (assignPersonId != null) 'assign_person_id': assignPersonId,
   };
