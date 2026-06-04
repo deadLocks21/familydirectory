@@ -102,6 +102,10 @@ class NewHousehold {
   final String city;
   final String country;
   final String? assignPersonId;
+  // Coordonnées capturées côté app (Option A : sélection Mapbox). Si fournies,
+  // le serveur les utilise telles quelles plutôt que de géocoder.
+  final double? latitude;
+  final double? longitude;
 
   const NewHousehold({
     required this.addressLine1,
@@ -111,6 +115,8 @@ class NewHousehold {
     this.label,
     this.addressLine2,
     this.assignPersonId,
+    this.latitude,
+    this.longitude,
   });
 
   Map<String, dynamic> toJson() => {
@@ -121,5 +127,7 @@ class NewHousehold {
     'city': city,
     'country': country,
     if (assignPersonId != null) 'assign_person_id': assignPersonId,
+    if (latitude != null) 'latitude': latitude,
+    if (longitude != null) 'longitude': longitude,
   };
 }

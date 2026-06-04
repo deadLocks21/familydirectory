@@ -1,5 +1,6 @@
 import 'package:familydirectory/core/domain/model/enums.dart';
 import 'package:familydirectory/core/domain/services/logger.service.dart';
+import 'package:familydirectory/infrastructure/geocoding/mapbox_geocoding.service.dart';
 import 'package:familydirectory/infrastructure/logger/console_logger.service.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
@@ -16,6 +17,10 @@ String apiBaseUrl(Ref ref) =>
 
 @Riverpod(keepAlive: true)
 String mapboxToken(Ref ref) => const String.fromEnvironment('MAPBOX_TOKEN');
+
+@Riverpod(keepAlive: true)
+MapboxGeocodingService mapboxGeocoding(Ref ref) =>
+    MapboxGeocodingService(ref.watch(mapboxTokenProvider));
 
 @Riverpod(keepAlive: true)
 String appVersion(Ref ref) =>

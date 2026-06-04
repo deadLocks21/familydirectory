@@ -78,8 +78,8 @@ class InMemoryBackend {
       postalCode: draft.postalCode,
       city: draft.city,
       country: draft.country,
-      latitude: 48.8566,
-      longitude: 2.3522,
+      latitude: draft.latitude ?? 48.8566,
+      longitude: draft.longitude ?? 2.3522,
     );
     _households.add(household);
     if (draft.assignPersonId != null) {
@@ -102,8 +102,8 @@ class InMemoryBackend {
       postalCode: draft.postalCode,
       city: draft.city,
       country: draft.country,
-      latitude: index == -1 ? 48.8566 : _households[index].latitude,
-      longitude: index == -1 ? 2.3522 : _households[index].longitude,
+      latitude: draft.latitude ?? (index == -1 ? 48.8566 : _households[index].latitude),
+      longitude: draft.longitude ?? (index == -1 ? 2.3522 : _households[index].longitude),
     );
     if (index == -1) {
       _households.add(household);
