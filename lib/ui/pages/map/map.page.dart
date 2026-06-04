@@ -75,11 +75,11 @@ class _MapboxViewState extends State<_MapboxView> {
       if (annotation != null) _markersById[annotation.id] = widget.markers[i];
     }
 
-    manager.addOnCircleAnnotationClickListener(
-      _CircleClickListener((annotation) {
+    manager.tapEvents(
+      onTap: (annotation) {
         final marker = _markersById[annotation.id];
         if (marker != null && mounted) showResidentsSheet(context, marker);
-      }),
+      },
     );
   }
 
@@ -96,14 +96,6 @@ class _MapboxViewState extends State<_MapboxView> {
       onMapCreated: _onMapCreated,
     );
   }
-}
-
-class _CircleClickListener extends mb.OnCircleAnnotationClickListener {
-  final void Function(mb.CircleAnnotation annotation) onClick;
-  _CircleClickListener(this.onClick);
-
-  @override
-  void onCircleAnnotationClick(mb.CircleAnnotation annotation) => onClick(annotation);
 }
 
 class _FallbackList extends StatelessWidget {
