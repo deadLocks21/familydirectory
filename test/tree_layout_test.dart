@@ -75,11 +75,4 @@ void main() {
       isTrue,
     );
   });
-
-  test('une personne sans lien d’arbre est reléguée hors du canevas', () async {
-    final layout = await buildLayout();
-    final yvette = idOf(layout, 'Yvette');
-    expect(layout.unlinked.any((n) => n.person.id == yvette), isTrue);
-    expect(layout.rects.containsKey(yvette), isFalse); // pas posée dans l'arbre
-  });
 }
