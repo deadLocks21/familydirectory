@@ -52,35 +52,6 @@ class EgocentricView {
   };
 }
 
-/// Brouillon de création de personne (parcours « Ajouter un membre »).
-class NewPerson {
-  final String firstName;
-  final String lastName;
-  final String? maidenName;
-  final String gender;
-  final DateTime? birthDate;
-  final String? phoneNumber;
-  final String? householdId;
-  final NewPersonLink? link;
-
-  const NewPerson({
-    required this.firstName,
-    required this.lastName,
-    required this.gender,
-    this.maidenName,
-    this.birthDate,
-    this.phoneNumber,
-    this.householdId,
-    this.link,
-  });
-}
-
-class NewPersonLink {
-  final String anchorId;
-  final String type; // parent | child | spouse
-  const NewPersonLink({required this.anchorId, required this.type});
-}
-
 /// Patch d'édition d'une personne (champs absents = inchangés).
 class PersonPatch {
   final String? firstName;

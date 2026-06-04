@@ -44,56 +44,6 @@ class InMemoryBackend {
     unions: List.unmodifiable(_unions),
   );
 
-  SelfPerson createPerson(NewPerson draft) {
-    final id = _uuid.v4();
-    final category = switch (draft.link?.type) {
-      'parent' => LinkCategory.parent,
-      'child' => LinkCategory.child,
-      'spouse' => LinkCategory.spouse,
-      _ => LinkCategory.extended,
-    };
-    final label = switch (draft.link?.type) {
-      'parent' => 'Parent',
-      'child' => 'Enfant',
-      'spouse' => 'Conjoint·e',
-      _ => 'Famille',
-    };
-    _persons.add(
-      Person(
-        id: id,
-        firstName: draft.firstName,
-        lastName: draft.lastName,
-        maidenName: draft.maidenName,
-        gender: Gender.fromWire(draft.gender),
-        birthDate: draft.birthDate,
-        role: Role.member,
-        claimed: false,
-        householdId: draft.householdId,
-        phoneNumber: draft.phoneNumber,
-        relationLabel: label,
-        relationCategory: category,
-        tier: VisibilityTier.closeCircle,
-        isDeceased: false,
-        canEdit: true,
-      ),
-    );
-    if (draft.link != null) {
-      final anchor = draft.link!.anchorId;
-      switch (draft.link!.type) {
-        case 'parent':
-          _parentChild.add(ParentChild(parentId: id, childId: anchor));
-        case 'child':
-          _parentChild.add(ParentChild(parentId: anchor, childId: id));
-        case 'spouse':
-          final sorted = [anchor, id]..sort();
-          _unions.add(
-            FamilyUnion(personAId: sorted.first, personBId: sorted.last, status: UnionStatus.partners),
-          );
-      }
-    }
-    return _selfFromPersonId(id) ?? me;
-  }
-
   SelfPerson updatePerson(String id, PersonPatch patch) {
     final index = _persons.indexWhere((p) => p.id == id);
     if (index == -1) return me;
@@ -110,12 +60,6 @@ class InMemoryBackend {
       me = SelfPerson.fromJson(meJson);
     }
     return _selfFromPersonId(id) ?? me;
-  }
-
-  void deletePerson(String id) {
-    _persons.removeWhere((p) => p.id == id);
-    _parentChild.removeWhere((l) => l.parentId == id || l.childId == id);
-    _unions.removeWhere((u) => u.personAId == id || u.personBId == id);
   }
 
   void addParentChild(ParentChild link) => _parentChild.add(link);

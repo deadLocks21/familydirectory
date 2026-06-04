@@ -69,7 +69,6 @@ DirectoryService directoryService(Ref ref) => DirectoryService(
 @riverpod
 PersonEditService personEditService(Ref ref) => PersonEditService(
   ref.watch(personsRepositoryProvider),
-  ref.watch(linksRepositoryProvider),
   ref.watch(connectivityServiceProvider),
 );
 

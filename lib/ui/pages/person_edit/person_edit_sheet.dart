@@ -1,16 +1,15 @@
-import 'package:familydirectory/core/application/dtos/session_state.dart';
 import 'package:familydirectory/core/domain/model/egocentric_view.dart';
 import 'package:familydirectory/core/domain/model/enums.dart';
 import 'package:familydirectory/core/domain/model/person.dart';
 import 'package:familydirectory/infrastructure/api/providers/data.providers.dart';
-import 'package:familydirectory/infrastructure/auth/providers/auth.providers.dart';
 import 'package:familydirectory/infrastructure/providers/app.providers.dart';
 import 'package:familydirectory/ui/theme/app_colors.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-/// Bottom sheet d'ajout / édition (BRIEF §11.4) avec bloc Foyer.
-Future<void> showPersonEditSheet(BuildContext context, WidgetRef ref, {Person? existing}) {
+/// Bottom sheet d'édition d'une fiche (BRIEF §11.4) avec bloc Foyer.
+/// Édition seule : l'ajout de membres est réservé aux admins (hors app mobile).
+Future<void> showPersonEditSheet(BuildContext context, WidgetRef ref, {required Person existing}) {
   return showModalBottomSheet<void>(
     context: context,
     isScrollControlled: true,
@@ -23,8 +22,8 @@ Future<void> showPersonEditSheet(BuildContext context, WidgetRef ref, {Person? e
 }
 
 class _PersonEditSheet extends ConsumerStatefulWidget {
-  final Person? existing;
-  const _PersonEditSheet({this.existing});
+  final Person existing;
+  const _PersonEditSheet({required this.existing});
 
   @override
   ConsumerState<_PersonEditSheet> createState() => _PersonEditSheetState();
@@ -37,7 +36,6 @@ class _PersonEditSheetState extends ConsumerState<_PersonEditSheet> {
   late final TextEditingController _bio;
   Gender _gender = Gender.unknown;
   DateTime? _birthDate;
-  LinkType _linkType = LinkType.child;
 
   bool _ownAddress = false;
   final _line1 = TextEditingController();
@@ -48,18 +46,16 @@ class _PersonEditSheetState extends ConsumerState<_PersonEditSheet> {
   bool _saving = false;
   String? _error;
 
-  bool get _isEdit => widget.existing != null;
-
   @override
   void initState() {
     super.initState();
     final e = widget.existing;
-    _first = TextEditingController(text: e?.firstName ?? '');
-    _last = TextEditingController(text: e?.lastName ?? '');
-    _phone = TextEditingController(text: e?.phoneNumber ?? '');
-    _bio = TextEditingController(text: e?.bio ?? '');
-    _gender = e?.gender ?? Gender.unknown;
-    _birthDate = e?.birthDate;
+    _first = TextEditingController(text: e.firstName);
+    _last = TextEditingController(text: e.lastName);
+    _phone = TextEditingController(text: e.phoneNumber ?? '');
+    _bio = TextEditingController(text: e.bio ?? '');
+    _gender = e.gender;
+    _birthDate = e.birthDate;
   }
 
   @override
@@ -83,46 +79,21 @@ class _PersonEditSheetState extends ConsumerState<_PersonEditSheet> {
     final editService = ref.read(personEditServiceProvider);
     final householdService = ref.read(householdServiceProvider);
     try {
-      if (_isEdit) {
-        await editService.updatePerson(
-          widget.existing!.id,
-          PersonPatch(
-            firstName: _first.text.trim(),
-            lastName: _last.text.trim(),
-            gender: _gender.wire,
-            birthDate: _birthDate,
-            bio: _bio.text.trim().isEmpty ? null : _bio.text.trim(),
-            phoneNumber: _phone.text.trim().isEmpty ? null : _phone.text.trim(),
-            phoneNumberProvided: true,
-          ),
-          mode: mode,
-        );
-        if (_ownAddress && _line1.text.trim().isNotEmpty) {
-          await householdService.create(_household(widget.existing!.id), mode: mode);
-        }
-      } else {
-        final session = ref.read(sessionControllerProvider);
-        final egoId = switch (session) {
-          Authenticated(:final session) => session.person.id,
-          Claiming(:final session) => session.person.id,
-          _ => null,
-        };
-        final created = await ref.read(personsRepositoryProvider).createPerson(
-              NewPerson(
-                firstName: _first.text.trim(),
-                lastName: _last.text.trim(),
-                gender: _gender.wire,
-                birthDate: _birthDate,
-                phoneNumber: _phone.text.trim().isEmpty ? null : _phone.text.trim(),
-                link: egoId == null
-                    ? null
-                    : NewPersonLink(anchorId: egoId, type: _linkType.wire),
-              ),
-              mode: mode,
-            );
-        if (_ownAddress && _line1.text.trim().isNotEmpty) {
-          await householdService.create(_household(created.id), mode: mode);
-        }
+      await editService.updatePerson(
+        widget.existing.id,
+        PersonPatch(
+          firstName: _first.text.trim(),
+          lastName: _last.text.trim(),
+          gender: _gender.wire,
+          birthDate: _birthDate,
+          bio: _bio.text.trim().isEmpty ? null : _bio.text.trim(),
+          phoneNumber: _phone.text.trim().isEmpty ? null : _phone.text.trim(),
+          phoneNumberProvided: true,
+        ),
+        mode: mode,
+      );
+      if (_ownAddress && _line1.text.trim().isNotEmpty) {
+        await householdService.create(_household(widget.existing.id), mode: mode);
       }
       ref.invalidate(egocentricViewProvider);
       if (mounted) Navigator.of(context).pop();
@@ -154,7 +125,7 @@ class _PersonEditSheetState extends ConsumerState<_PersonEditSheet> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
-            _isEdit ? 'Modifier la fiche' : 'Ajouter un membre',
+            'Modifier la fiche',
             style: Theme.of(context).textTheme.titleLarge,
           ),
           const SizedBox(height: 16),
@@ -180,20 +151,6 @@ class _PersonEditSheetState extends ConsumerState<_PersonEditSheet> {
             onChanged: (g) => setState(() => _gender = g ?? Gender.unknown),
           ),
           const SizedBox(height: 12),
-          if (!_isEdit) ...[
-            Text('Lien avec moi', style: TextStyle(color: colors.textMuted, fontSize: 13)),
-            const SizedBox(height: 6),
-            SegmentedButton<LinkType>(
-              segments: const [
-                ButtonSegment(value: LinkType.parent, label: Text('Parent')),
-                ButtonSegment(value: LinkType.child, label: Text('Enfant')),
-                ButtonSegment(value: LinkType.spouse, label: Text('Conjoint·e')),
-              ],
-              selected: {_linkType},
-              onSelectionChanged: (s) => setState(() => _linkType = s.first),
-            ),
-            const SizedBox(height: 12),
-          ],
           _DateField(
             label: 'Date de naissance',
             value: _birthDate,
@@ -209,14 +166,12 @@ class _PersonEditSheetState extends ConsumerState<_PersonEditSheet> {
               border: OutlineInputBorder(),
             ),
           ),
-          if (_isEdit) ...[
-            const SizedBox(height: 12),
-            TextField(
-              controller: _bio,
-              maxLines: 2,
-              decoration: const InputDecoration(labelText: 'Bio (optionnel)', border: OutlineInputBorder()),
-            ),
-          ],
+          const SizedBox(height: 12),
+          TextField(
+            controller: _bio,
+            maxLines: 2,
+            decoration: const InputDecoration(labelText: 'Bio (optionnel)', border: OutlineInputBorder()),
+          ),
           const SizedBox(height: 16),
           SwitchListTile(
             contentPadding: EdgeInsets.zero,
@@ -269,7 +224,7 @@ class _PersonEditSheetState extends ConsumerState<_PersonEditSheet> {
               onPressed: _saving ? null : _save,
               child: _saving
                   ? const SizedBox(height: 20, width: 20, child: CircularProgressIndicator(strokeWidth: 2))
-                  : Text(_isEdit ? 'Enregistrer' : 'Ajouter'),
+                  : const Text('Enregistrer'),
             ),
           ),
         ],

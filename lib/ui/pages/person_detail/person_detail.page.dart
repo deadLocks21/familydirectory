@@ -1,7 +1,6 @@
 import 'package:familydirectory/core/application/dtos/person.dto.dart';
 import 'package:familydirectory/infrastructure/api/providers/data.providers.dart';
 import 'package:familydirectory/infrastructure/connectivity/providers/connectivity.providers.dart';
-import 'package:familydirectory/infrastructure/providers/app.providers.dart';
 import 'package:familydirectory/ui/pages/person_edit/person_edit_sheet.dart';
 import 'package:familydirectory/ui/theme/app_colors.dart';
 import 'package:familydirectory/ui/widgets/link_pill.dart';
@@ -17,7 +16,6 @@ class PersonDetailPage extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final colors = context.appColors;
     final viewAsync = ref.watch(egocentricViewProvider);
-    final service = ref.watch(directoryServiceProvider);
     final online = ref.watch(connectivityStatusProvider).value ?? true;
 
     return Scaffold(
@@ -78,13 +76,6 @@ class PersonDetailPage extends ConsumerWidget {
                   icon: const Icon(Icons.edit_outlined),
                   label: const Text('Modifier la fiche'),
                 ),
-                const SizedBox(height: 8),
-                if (!person.isSelf)
-                  OutlinedButton.icon(
-                    onPressed: online ? () => _confirmDelete(context, ref, service, person) : null,
-                    icon: const Icon(Icons.delete_outline),
-                    label: const Text('Retirer de la tribu'),
-                  ),
               ],
             ],
           );
@@ -93,35 +84,6 @@ class PersonDetailPage extends ConsumerWidget {
     );
   }
 
-  Future<void> _confirmDelete(
-    BuildContext context,
-    WidgetRef ref,
-    dynamic service,
-    PersonDto person,
-  ) async {
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (c) => AlertDialog(
-        title: Text('Retirer ${person.firstName} ?'),
-        content: const Text('La fiche sera masquée (suppression douce).'),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('Annuler')),
-          FilledButton(onPressed: () => Navigator.pop(c, true), child: const Text('Retirer')),
-        ],
-      ),
-    );
-    if (confirmed != true || !context.mounted) return;
-    final mode = ref.read(adminModeControllerProvider);
-    try {
-      await ref.read(personEditServiceProvider).deletePerson(person.id, mode: mode);
-      ref.invalidate(egocentricViewProvider);
-      if (context.mounted) Navigator.of(context).pop();
-    } catch (e) {
-      if (context.mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('$e')));
-      }
-    }
-  }
 }
 
 class _InfoTile extends StatelessWidget {

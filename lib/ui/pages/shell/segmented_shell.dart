@@ -1,7 +1,5 @@
 import 'package:familydirectory/infrastructure/connectivity/providers/connectivity.providers.dart';
-import 'package:familydirectory/ui/pages/person_edit/person_edit_sheet.dart';
 import 'package:familydirectory/ui/router/app_router.dart';
-import 'package:familydirectory/ui/theme/app_colors.dart';
 import 'package:familydirectory/ui/widgets/offline_banner.dart';
 import 'package:familydirectory/ui/widgets/tribu_bottom_bar.dart';
 import 'package:flutter/material.dart';
@@ -22,7 +20,6 @@ class SegmentedShell extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final colors = context.appColors;
     final location = GoRouterState.of(context).matchedLocation;
     final index = _indexFor(location);
     final online = ref.watch(connectivityStatusProvider).value ?? true;
@@ -45,14 +42,6 @@ class SegmentedShell extends ConsumerWidget {
           ),
         ],
       ),
-      floatingActionButton: index != 0
-          ? null
-          : FloatingActionButton.extended(
-              onPressed: online ? () => showPersonEditSheet(context, ref) : null,
-              backgroundColor: online ? colors.accent : colors.deceased,
-              icon: const Icon(Icons.person_add_alt),
-              label: const Text('Ajouter'),
-            ),
       bottomNavigationBar: TribuBottomBar(
         selectedIndex: index,
         onChanged: (i) {

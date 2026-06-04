@@ -6,7 +6,5 @@ import 'package:familydirectory/core/domain/model/self_person.dart';
 abstract interface class PersonsRepository {
   Future<EgocentricView> fetchView({required AdminMode mode});
   Future<SelfPerson> fetchMe();
-  Future<SelfPerson> createPerson(NewPerson draft, {required AdminMode mode});
   Future<SelfPerson> updatePerson(String id, PersonPatch patch, {required AdminMode mode});
-  Future<void> deletePerson(String id, {required AdminMode mode});
 }
