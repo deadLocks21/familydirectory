@@ -18,6 +18,15 @@ class BirthdaysPage extends ConsumerWidget {
     return 'dans ${b.daysUntil} j';
   }
 
+  /// Date de naissance + âge actuel : « 12/05/1990 · 35 ans ».
+  String _birthLine(BirthdayDto b) {
+    final d = b.person.birthDate;
+    if (d == null) return '${b.turningAge} ans';
+    final date = '${d.day.toString().padLeft(2, '0')}/${d.month.toString().padLeft(2, '0')}/${d.year}';
+    final age = b.person.age;
+    return age != null ? '$date · $age ans' : date;
+  }
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final colors = context.appColors;
@@ -53,8 +62,15 @@ class BirthdaysPage extends ConsumerWidget {
                   child: ListTile(
                     leading: PersonAvatar(person: b.person, radius: 20),
                     title: Text(b.person.fullName),
-                    subtitle: Text('${b.turningAge} ans · ${_countdown(b)}'),
-                    trailing: const Icon(Icons.cake_outlined),
+                    subtitle: Text(_birthLine(b)),
+                    trailing: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(_countdown(b), style: TextStyle(color: colors.textMuted, fontSize: 12)),
+                        const SizedBox(width: 8),
+                        const Icon(Icons.cake_outlined),
+                      ],
+                    ),
                     onTap: () => context.push(AppRoutes.person(b.person.id)),
                   ),
                 ),
