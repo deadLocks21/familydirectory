@@ -112,9 +112,23 @@ class _PersonEditSheetState extends ConsumerState<_PersonEditSheet> {
         assignPersonId: personId,
       );
 
+  /// La personne partage-t-elle le foyer d'un de ses parents ? Le switch
+  /// « A sa propre adresse » n'a de sens que dans ce cas (pour l'en sortir).
+  bool _livesWithParents() {
+    final view = ref.watch(egocentricViewProvider).value;
+    final hid = widget.existing.householdId;
+    if (view == null || hid == null) return false;
+    final parentIds = view.parentChild
+        .where((l) => l.childId == widget.existing.id)
+        .map((l) => l.parentId)
+        .toSet();
+    return view.persons.any((p) => parentIds.contains(p.id) && p.householdId == hid);
+  }
+
   @override
   Widget build(BuildContext context) {
     final colors = context.appColors;
+    final showOwnAddress = _livesWithParents();
     return SingleChildScrollView(
       padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
       child: Column(
@@ -163,46 +177,48 @@ class _PersonEditSheetState extends ConsumerState<_PersonEditSheet> {
               border: OutlineInputBorder(),
             ),
           ),
-          const SizedBox(height: 16),
-          SwitchListTile(
-            contentPadding: EdgeInsets.zero,
-            title: const Text('A sa propre adresse'),
-            subtitle: Text(
-              _ownAddress ? 'Renseigne l’adresse du foyer' : 'Sinon : vit chez ses parents',
-              style: TextStyle(color: colors.textMuted, fontSize: 12),
+          if (showOwnAddress) ...[
+            const SizedBox(height: 16),
+            SwitchListTile(
+              contentPadding: EdgeInsets.zero,
+              title: const Text('A sa propre adresse'),
+              subtitle: Text(
+                _ownAddress ? 'Renseigne l’adresse du foyer' : 'Sinon : vit chez ses parents',
+                style: TextStyle(color: colors.textMuted, fontSize: 12),
+              ),
+              value: _ownAddress,
+              onChanged: (v) => setState(() => _ownAddress = v),
             ),
-            value: _ownAddress,
-            onChanged: (v) => setState(() => _ownAddress = v),
-          ),
-          if (_ownAddress) ...[
-            TextField(
-              controller: _line1,
-              decoration: const InputDecoration(labelText: 'Adresse', border: OutlineInputBorder()),
-            ),
-            const SizedBox(height: 12),
-            Row(
-              children: [
-                Expanded(
-                  child: TextField(
-                    controller: _postal,
-                    decoration: const InputDecoration(labelText: 'Code postal', border: OutlineInputBorder()),
+            if (_ownAddress) ...[
+              TextField(
+                controller: _line1,
+                decoration: const InputDecoration(labelText: 'Adresse', border: OutlineInputBorder()),
+              ),
+              const SizedBox(height: 12),
+              Row(
+                children: [
+                  Expanded(
+                    child: TextField(
+                      controller: _postal,
+                      decoration: const InputDecoration(labelText: 'Code postal', border: OutlineInputBorder()),
+                    ),
                   ),
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  flex: 2,
-                  child: TextField(
-                    controller: _city,
-                    decoration: const InputDecoration(labelText: 'Ville', border: OutlineInputBorder()),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    flex: 2,
+                    child: TextField(
+                      controller: _city,
+                      decoration: const InputDecoration(labelText: 'Ville', border: OutlineInputBorder()),
+                    ),
                   ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 12),
-            TextField(
-              controller: _country,
-              decoration: const InputDecoration(labelText: 'Pays', border: OutlineInputBorder()),
-            ),
+                ],
+              ),
+              const SizedBox(height: 12),
+              TextField(
+                controller: _country,
+                decoration: const InputDecoration(labelText: 'Pays', border: OutlineInputBorder()),
+              ),
+            ],
           ],
           if (_error != null) ...[
             const SizedBox(height: 12),
