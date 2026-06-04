@@ -25,7 +25,7 @@ class _DirectoryPageState extends ConsumerState<DirectoryPage> {
     return Column(
       children: [
         Padding(
-          padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+          padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
           child: TextField(
             onChanged: (v) => setState(() => _query = v),
             decoration: InputDecoration(
