@@ -95,7 +95,14 @@ class HouseholdDetailPage extends ConsumerWidget {
                     contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
                     leading: PersonAvatar(person: p, radius: 20),
                     title: Text(p.fullName),
-                    trailing: LinkPill(label: p.relationLabel, category: p.category),
+                    trailing: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        LinkPill(label: p.relationLabel, category: p.category),
+                        const SizedBox(width: 4),
+                        Icon(Icons.chevron_right, color: colors.textMuted),
+                      ],
+                    ),
                     onTap: () => context.push(AppRoutes.person(p.id)),
                   ),
                 ),
