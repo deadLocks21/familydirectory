@@ -27,7 +27,9 @@ class _OtpPageState extends ConsumerState<OtpPage> {
       _loading = true;
       _error = null;
     });
-    final error = await ref.read(sessionControllerProvider.notifier).verifyOtp(_controller.text);
+    final error = await ref
+        .read(sessionControllerProvider.notifier)
+        .verifyOtp(_controller.text);
     if (!mounted) return;
     setState(() {
       _loading = false;
@@ -41,56 +43,72 @@ class _OtpPageState extends ConsumerState<OtpPage> {
     final state = ref.watch(sessionControllerProvider);
     final phone = state is OtpRequested ? state.phone.e164 : '';
     return Scaffold(
-      appBar: AppBar(
-        leading: BackButton(
-          onPressed: () => ref.read(sessionControllerProvider.notifier).backToPhone(),
-        ),
-      ),
       body: SafeArea(
-        child: Center(
-          child: SingleChildScrollView(
-            padding: const EdgeInsets.all(28),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Text('Entre ton code', style: Theme.of(context).textTheme.headlineSmall),
-                const SizedBox(height: 8),
-                Text(
-                  'Code envoyé par SMS au $phone',
-                  textAlign: TextAlign.center,
-                  style: TextStyle(color: colors.textMuted),
-                ),
-                const SizedBox(height: 28),
-                TextField(
-                  controller: _controller,
-                  keyboardType: TextInputType.number,
-                  textAlign: TextAlign.center,
-                  maxLength: 6,
-                  style: const TextStyle(fontSize: 24, letterSpacing: 8),
-                  decoration: const InputDecoration(
-                    counterText: '',
-                    hintText: '••••••',
-                    border: OutlineInputBorder(),
-                  ),
-                ),
-                if (_error != null) ...[
-                  const SizedBox(height: 12),
-                  Text(_error!, style: TextStyle(color: colors.terracotta)),
-                ],
-                const SizedBox(height: 24),
-                SizedBox(
-                  width: double.infinity,
-                  child: FilledButton(
-                    onPressed: _loading ? null : _submit,
-                    child: _loading
-                        ? const SizedBox(
-                            height: 20, width: 20, child: CircularProgressIndicator(strokeWidth: 2))
-                        : const Text('Se connecter'),
-                  ),
-                ),
-              ],
+        child: Stack(
+          children: [
+            // Bouton retour en superposition : pas de hauteur d'appbar réservée,
+            // le contenu reste centré dans l'écran.
+            Align(
+              alignment: Alignment.topLeft,
+              child: BackButton(
+                onPressed: () =>
+                    ref.read(sessionControllerProvider.notifier).backToPhone(),
+              ),
             ),
-          ),
+            Center(
+              child: SingleChildScrollView(
+                padding: const EdgeInsets.all(28),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      'Entre ton code',
+                      style: Theme.of(context).textTheme.headlineSmall,
+                    ),
+                    const SizedBox(height: 8),
+                    Text(
+                      'Code envoyé par SMS au $phone',
+                      textAlign: TextAlign.center,
+                      style: TextStyle(color: colors.textMuted),
+                    ),
+                    const SizedBox(height: 28),
+                    TextField(
+                      controller: _controller,
+                      keyboardType: TextInputType.number,
+                      textAlign: TextAlign.center,
+                      maxLength: 6,
+                      style: const TextStyle(fontSize: 24, letterSpacing: 8),
+                      decoration: const InputDecoration(
+                        counterText: '',
+                        hintText: '••••••',
+                        border: OutlineInputBorder(),
+                      ),
+                    ),
+                    if (_error != null) ...[
+                      const SizedBox(height: 12),
+                      Text(_error!, style: TextStyle(color: colors.terracotta)),
+                    ],
+                    const SizedBox(height: 24),
+                    SizedBox(
+                      width: double.infinity,
+                      child: FilledButton(
+                        onPressed: _loading ? null : _submit,
+                        child: _loading
+                            ? const SizedBox(
+                                height: 20,
+                                width: 20,
+                                child: CircularProgressIndicator(
+                                  strokeWidth: 2,
+                                ),
+                              )
+                            : const Text('Se connecter'),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ],
         ),
       ),
     );
