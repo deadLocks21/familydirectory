@@ -153,7 +153,7 @@ class InMemoryBackend {
     final robert = _uuid.v4(); // grand-père défunt
     final paul = _uuid.v4(); // oncle
     final hugo = _uuid.v4(); // cousin germain
-    final yvette = _uuid.v4(); // grand-tante (tier B)
+    // final yvette = _uuid.v4(); // grand-tante (tier B)
 
     me = SelfPerson(
       id: egoId,
@@ -217,8 +217,8 @@ class InMemoryBackend {
           birth: DateTime(1966, 4, 22), household: hParents),
       p(hugo, 'Hugo', 'Martin', Gender.male, 'Cousin germain', LinkCategory.extended,
           birth: DateTime(1995, 12, 30), household: hHugo),
-      p(yvette, 'Yvette', 'Roux', Gender.female, 'Grand-tante', LinkCategory.extended,
-          tier: VisibilityTier.extended, birth: DateTime(1948, 7, 14), household: hHugo),
+      // p(yvette, 'Yvette', 'Roux', Gender.female, 'Grand-tante', LinkCategory.extended,
+      //     tier: VisibilityTier.extended, birth: DateTime(1948, 7, 14), household: hHugo),
     ]);
 
     _households.addAll([
