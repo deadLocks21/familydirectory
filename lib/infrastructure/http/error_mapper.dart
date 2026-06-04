@@ -1,6 +1,6 @@
 import 'package:dio/dio.dart';
-import 'package:family_directory/core/domain/exceptions/api.exception.dart';
-import 'package:family_directory/core/domain/exceptions/auth.exception.dart';
+import 'package:familydirectory/core/domain/exceptions/api.exception.dart';
+import 'package:familydirectory/core/domain/exceptions/auth.exception.dart';
 
 String? _code(DioException e) {
   final data = e.response?.data;

@@ -1,4 +1,4 @@
-import 'package:family_directory/core/application/dtos/person.dto.dart';
+import 'package:familydirectory/core/application/dtos/person.dto.dart';
 
 /// Un anniversaire à venir (BRIEF §5.6). `turningAge` = âge au prochain anniversaire.
 class BirthdayDto {

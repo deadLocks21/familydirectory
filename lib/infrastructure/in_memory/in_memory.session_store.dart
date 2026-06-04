@@ -1,6 +1,6 @@
-import 'package:family_directory/core/domain/model/device.dart';
-import 'package:family_directory/core/domain/model/session.dart';
-import 'package:family_directory/core/domain/services/session_store.dart';
+import 'package:familydirectory/core/domain/model/device.dart';
+import 'package:familydirectory/core/domain/model/session.dart';
+import 'package:familydirectory/core/domain/services/session_store.dart';
 import 'package:uuid/uuid.dart';
 
 /// SessionStore en mémoire (tests + démo). Ne persiste rien entre lancements.

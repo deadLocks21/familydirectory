@@ -1,6 +1,6 @@
-import 'package:family_directory/core/domain/model/phone_number.dart';
-import 'package:family_directory/core/domain/model/self_person.dart';
-import 'package:family_directory/core/domain/model/session.dart';
+import 'package:familydirectory/core/domain/model/phone_number.dart';
+import 'package:familydirectory/core/domain/model/self_person.dart';
+import 'package:familydirectory/core/domain/model/session.dart';
 
 /// Machine à états de session scellée (ARCHITECTURE §8.1).
 /// Anonymous → OtpRequested → (Claiming | Authenticated).

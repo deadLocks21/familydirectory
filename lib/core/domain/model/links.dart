@@ -1,4 +1,4 @@
-import 'package:family_directory/core/domain/model/enums.dart';
+import 'package:familydirectory/core/domain/model/enums.dart';
 
 /// Lien atomique de filiation parent → enfant.
 class ParentChild {

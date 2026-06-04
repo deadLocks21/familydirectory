@@ -1,6 +1,6 @@
-import 'package:family_directory/core/domain/model/household.dart';
-import 'package:family_directory/core/domain/model/links.dart';
-import 'package:family_directory/core/domain/model/person.dart';
+import 'package:familydirectory/core/domain/model/household.dart';
+import 'package:familydirectory/core/domain/model/links.dart';
+import 'package:familydirectory/core/domain/model/person.dart';
 
 /// La vue égocentrée filtrée : un seul appel alimente Annuaire / Carte / Arbre
 /// (BRIEF §8.5, ARCHITECTURE §11).

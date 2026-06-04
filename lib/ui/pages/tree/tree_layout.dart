@@ -1,7 +1,7 @@
 import 'dart:math';
 import 'dart:ui';
 
-import 'package:family_directory/core/application/dtos/tree_node.dto.dart';
+import 'package:familydirectory/core/application/dtos/tree_node.dto.dart';
 
 // Gabarit de l'arbre (en pixels logiques). Une carte = 1 « emplacement ».
 const double kCardW = 144;

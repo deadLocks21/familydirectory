@@ -1,9 +1,9 @@
-import 'package:family_directory/core/application/dtos/session_state.dart';
-import 'package:family_directory/core/domain/model/enums.dart';
-import 'package:family_directory/core/domain/model/self_person.dart';
-import 'package:family_directory/infrastructure/auth/providers/auth.providers.dart';
-import 'package:family_directory/infrastructure/providers/app.providers.dart';
-import 'package:family_directory/ui/theme/app_colors.dart';
+import 'package:familydirectory/core/application/dtos/session_state.dart';
+import 'package:familydirectory/core/domain/model/enums.dart';
+import 'package:familydirectory/core/domain/model/self_person.dart';
+import 'package:familydirectory/infrastructure/auth/providers/auth.providers.dart';
+import 'package:familydirectory/infrastructure/providers/app.providers.dart';
+import 'package:familydirectory/ui/theme/app_colors.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 

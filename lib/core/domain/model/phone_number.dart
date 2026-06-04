@@ -1,4 +1,4 @@
-import 'package:family_directory/core/domain/exceptions/auth.exception.dart';
+import 'package:familydirectory/core/domain/exceptions/auth.exception.dart';
 
 /// Numéro de téléphone international (E.164) — identité de connexion (BRIEF §7.3).
 class PhoneNumber {

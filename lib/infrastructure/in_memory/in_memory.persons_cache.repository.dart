@@ -1,5 +1,5 @@
-import 'package:family_directory/core/domain/model/egocentric_view.dart';
-import 'package:family_directory/core/domain/services/persons_cache.repository.dart';
+import 'package:familydirectory/core/domain/model/egocentric_view.dart';
+import 'package:familydirectory/core/domain/services/persons_cache.repository.dart';
 
 /// Cache en mémoire (mode démo / web où drift n'est pas initialisé).
 class InMemoryPersonsCacheRepository implements PersonsCacheRepository {

@@ -1,8 +1,8 @@
-import 'package:family_directory/core/domain/model/egocentric_view.dart';
-import 'package:family_directory/core/domain/model/enums.dart';
-import 'package:family_directory/core/domain/model/household.dart';
-import 'package:family_directory/core/domain/services/households.repository.dart';
-import 'package:family_directory/infrastructure/in_memory/in_memory_backend.dart';
+import 'package:familydirectory/core/domain/model/egocentric_view.dart';
+import 'package:familydirectory/core/domain/model/enums.dart';
+import 'package:familydirectory/core/domain/model/household.dart';
+import 'package:familydirectory/core/domain/services/households.repository.dart';
+import 'package:familydirectory/infrastructure/in_memory/in_memory_backend.dart';
 
 class InMemoryHouseholdsRepository implements HouseholdsRepository {
   final InMemoryBackend _backend;

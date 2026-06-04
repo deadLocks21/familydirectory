@@ -1,6 +1,6 @@
 import 'dart:convert';
 
-import 'package:family_directory/core/domain/services/logger.service.dart';
+import 'package:familydirectory/core/domain/services/logger.service.dart';
 import 'package:flutter/foundation.dart';
 
 /// Logger console : JSON en debug, silencieux en release pour les infos.

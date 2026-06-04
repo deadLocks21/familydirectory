@@ -1,7 +1,7 @@
-import 'package:family_directory/core/application/dtos/person.dto.dart';
-import 'package:family_directory/ui/theme/app_colors.dart';
-import 'package:family_directory/ui/widgets/link_pill.dart';
-import 'package:family_directory/ui/widgets/person_avatar.dart';
+import 'package:familydirectory/core/application/dtos/person.dto.dart';
+import 'package:familydirectory/ui/theme/app_colors.dart';
+import 'package:familydirectory/ui/widgets/link_pill.dart';
+import 'package:familydirectory/ui/widgets/person_avatar.dart';
 import 'package:flutter/material.dart';
 
 /// Carte-membre (BRIEF §11.4) : avatar, nom, ville, pastille de lien.

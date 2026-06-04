@@ -1,6 +1,6 @@
 import 'package:dio/dio.dart';
-import 'package:family_directory/core/domain/services/calendar.repository.dart';
-import 'package:family_directory/infrastructure/http/error_mapper.dart';
+import 'package:familydirectory/core/domain/services/calendar.repository.dart';
+import 'package:familydirectory/infrastructure/http/error_mapper.dart';
 
 class DioCalendarRepository implements CalendarRepository {
   final Dio _dio;

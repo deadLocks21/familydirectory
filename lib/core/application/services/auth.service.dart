@@ -1,10 +1,10 @@
-import 'package:family_directory/core/domain/model/device.dart';
-import 'package:family_directory/core/domain/model/otp_code.dart';
-import 'package:family_directory/core/domain/model/phone_number.dart';
-import 'package:family_directory/core/domain/model/session.dart';
-import 'package:family_directory/core/domain/services/auth.repository.dart';
-import 'package:family_directory/core/domain/services/persons_cache.repository.dart';
-import 'package:family_directory/core/domain/services/session_store.dart';
+import 'package:familydirectory/core/domain/model/device.dart';
+import 'package:familydirectory/core/domain/model/otp_code.dart';
+import 'package:familydirectory/core/domain/model/phone_number.dart';
+import 'package:familydirectory/core/domain/model/session.dart';
+import 'package:familydirectory/core/domain/services/auth.repository.dart';
+import 'package:familydirectory/core/domain/services/persons_cache.repository.dart';
+import 'package:familydirectory/core/domain/services/session_store.dart';
 
 /// Orchestration de l'authentification (ARCHITECTURE §5, §8). Le `SessionController`
 /// (infrastructure) appelle ce service ; il ne touche jamais directement le repo.

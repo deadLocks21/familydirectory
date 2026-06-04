@@ -1,6 +1,6 @@
-import 'package:family_directory/core/domain/model/egocentric_view.dart';
-import 'package:family_directory/core/domain/model/enums.dart';
-import 'package:family_directory/core/domain/model/self_person.dart';
+import 'package:familydirectory/core/domain/model/egocentric_view.dart';
+import 'package:familydirectory/core/domain/model/enums.dart';
+import 'package:familydirectory/core/domain/model/self_person.dart';
 
 /// Accès à la vue égocentrée + écriture des personnes (BRIEF §5.1, §8.5).
 abstract interface class PersonsRepository {

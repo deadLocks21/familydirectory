@@ -1,7 +1,7 @@
-import 'package:family_directory/core/domain/model/device.dart';
-import 'package:family_directory/core/domain/model/otp_code.dart';
-import 'package:family_directory/core/domain/model/phone_number.dart';
-import 'package:family_directory/core/domain/model/session.dart';
+import 'package:familydirectory/core/domain/model/device.dart';
+import 'package:familydirectory/core/domain/model/otp_code.dart';
+import 'package:familydirectory/core/domain/model/phone_number.dart';
+import 'package:familydirectory/core/domain/model/session.dart';
 
 /// Port d'authentification (OTP/SMS → JWT). Implémentations : Dio + InMemory.
 abstract interface class AuthRepository {

@@ -1,4 +1,4 @@
-import 'package:family_directory/core/domain/exceptions/auth.exception.dart';
+import 'package:familydirectory/core/domain/exceptions/auth.exception.dart';
 
 /// Code OTP à 6 chiffres (BRIEF §6.1).
 class OtpCode {

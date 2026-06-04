@@ -1,12 +1,12 @@
 // Géométrie de l'arbre généalogique : structure (générations, couples, enfants),
 // pas de pixels exacts → stable quelle que soit la plateforme.
-import 'package:family_directory/core/application/services/directory.service.dart';
-import 'package:family_directory/core/domain/model/enums.dart';
-import 'package:family_directory/infrastructure/connectivity/connectivity_plus.service.dart';
-import 'package:family_directory/infrastructure/in_memory/in_memory.persons.repository.dart';
-import 'package:family_directory/infrastructure/in_memory/in_memory.persons_cache.repository.dart';
-import 'package:family_directory/infrastructure/in_memory/in_memory_backend.dart';
-import 'package:family_directory/ui/pages/tree/tree_layout.dart';
+import 'package:familydirectory/core/application/services/directory.service.dart';
+import 'package:familydirectory/core/domain/model/enums.dart';
+import 'package:familydirectory/infrastructure/connectivity/connectivity_plus.service.dart';
+import 'package:familydirectory/infrastructure/in_memory/in_memory.persons.repository.dart';
+import 'package:familydirectory/infrastructure/in_memory/in_memory.persons_cache.repository.dart';
+import 'package:familydirectory/infrastructure/in_memory/in_memory_backend.dart';
+import 'package:familydirectory/ui/pages/tree/tree_layout.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {

@@ -1,6 +1,6 @@
-import 'package:family_directory/core/domain/model/enums.dart';
-import 'package:family_directory/core/domain/services/logger.service.dart';
-import 'package:family_directory/infrastructure/logger/console_logger.service.dart';
+import 'package:familydirectory/core/domain/model/enums.dart';
+import 'package:familydirectory/core/domain/services/logger.service.dart';
+import 'package:familydirectory/infrastructure/logger/console_logger.service.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 part 'app.providers.g.dart';

@@ -1,9 +1,9 @@
 import 'dart:convert';
 
-import 'package:family_directory/core/domain/model/device.dart';
-import 'package:family_directory/core/domain/model/self_person.dart';
-import 'package:family_directory/core/domain/model/session.dart';
-import 'package:family_directory/core/domain/services/session_store.dart';
+import 'package:familydirectory/core/domain/model/device.dart';
+import 'package:familydirectory/core/domain/model/self_person.dart';
+import 'package:familydirectory/core/domain/model/session.dart';
+import 'package:familydirectory/core/domain/services/session_store.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:uuid/uuid.dart';
 

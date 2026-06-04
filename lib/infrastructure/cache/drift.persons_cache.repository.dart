@@ -1,8 +1,8 @@
 import 'dart:convert';
 
-import 'package:family_directory/core/domain/model/egocentric_view.dart';
-import 'package:family_directory/core/domain/services/persons_cache.repository.dart';
-import 'package:family_directory/infrastructure/cache/drift/app_database.dart';
+import 'package:familydirectory/core/domain/model/egocentric_view.dart';
+import 'package:familydirectory/core/domain/services/persons_cache.repository.dart';
+import 'package:familydirectory/infrastructure/cache/drift/app_database.dart';
 
 class DriftPersonsCacheRepository implements PersonsCacheRepository {
   final AppDatabase _db;

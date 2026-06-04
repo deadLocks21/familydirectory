@@ -1,9 +1,9 @@
-import 'package:family_directory/core/domain/model/egocentric_view.dart';
-import 'package:family_directory/core/domain/model/enums.dart';
-import 'package:family_directory/core/domain/services/connectivity.service.dart';
-import 'package:family_directory/core/domain/services/links.repository.dart';
-import 'package:family_directory/core/domain/services/persons.repository.dart';
-import 'package:family_directory/core/domain/exceptions/api.exception.dart';
+import 'package:familydirectory/core/domain/model/egocentric_view.dart';
+import 'package:familydirectory/core/domain/model/enums.dart';
+import 'package:familydirectory/core/domain/services/connectivity.service.dart';
+import 'package:familydirectory/core/domain/services/links.repository.dart';
+import 'package:familydirectory/core/domain/services/persons.repository.dart';
+import 'package:familydirectory/core/domain/exceptions/api.exception.dart';
 
 /// Création / édition de personnes + pose de liens (écriture EN LIGNE uniquement,
 /// BRIEF §9.3 : hors-ligne, l'écriture est verrouillée).

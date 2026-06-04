@@ -1,7 +1,7 @@
 import 'dart:async';
 
 import 'package:connectivity_plus/connectivity_plus.dart';
-import 'package:family_directory/core/domain/services/connectivity.service.dart';
+import 'package:familydirectory/core/domain/services/connectivity.service.dart';
 import 'package:flutter/services.dart';
 
 /// Implémentation connectivity_plus (modèle motorz). Émet l'état courant puis les

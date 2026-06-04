@@ -1,5 +1,5 @@
-import 'package:family_directory/core/application/dtos/person.dto.dart';
-import 'package:family_directory/ui/theme/app_colors.dart';
+import 'package:familydirectory/core/application/dtos/person.dto.dart';
+import 'package:familydirectory/ui/theme/app_colors.dart';
 import 'package:flutter/material.dart';
 
 class PersonAvatar extends StatelessWidget {

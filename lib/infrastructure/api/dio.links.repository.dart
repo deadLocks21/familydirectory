@@ -1,7 +1,7 @@
 import 'package:dio/dio.dart';
-import 'package:family_directory/core/domain/model/enums.dart';
-import 'package:family_directory/core/domain/services/links.repository.dart';
-import 'package:family_directory/infrastructure/http/error_mapper.dart';
+import 'package:familydirectory/core/domain/model/enums.dart';
+import 'package:familydirectory/core/domain/services/links.repository.dart';
+import 'package:familydirectory/infrastructure/http/error_mapper.dart';
 
 class DioLinksRepository implements LinksRepository {
   final Dio _dio;

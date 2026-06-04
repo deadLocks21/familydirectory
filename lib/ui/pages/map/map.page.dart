@@ -1,8 +1,8 @@
-import 'package:family_directory/core/application/dtos/map_marker.dto.dart';
-import 'package:family_directory/infrastructure/api/providers/data.providers.dart';
-import 'package:family_directory/infrastructure/providers/app.providers.dart';
-import 'package:family_directory/ui/pages/map/residents_sheet.dart';
-import 'package:family_directory/ui/theme/app_colors.dart';
+import 'package:familydirectory/core/application/dtos/map_marker.dto.dart';
+import 'package:familydirectory/infrastructure/api/providers/data.providers.dart';
+import 'package:familydirectory/infrastructure/providers/app.providers.dart';
+import 'package:familydirectory/ui/pages/map/residents_sheet.dart';
+import 'package:familydirectory/ui/theme/app_colors.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:mapbox_maps_flutter/mapbox_maps_flutter.dart' as mb;

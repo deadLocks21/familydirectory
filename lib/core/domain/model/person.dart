@@ -1,4 +1,4 @@
-import 'package:family_directory/core/domain/model/enums.dart';
+import 'package:familydirectory/core/domain/model/enums.dart';
 
 /// Une personne telle qu'exposée par la vue égocentrée filtrée du serveur
 /// (BRIEF §8). Porte déjà le libellé du lien, le tier et le droit d'édition —

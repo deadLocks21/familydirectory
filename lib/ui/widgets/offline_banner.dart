@@ -1,4 +1,4 @@
-import 'package:family_directory/ui/theme/app_colors.dart';
+import 'package:familydirectory/ui/theme/app_colors.dart';
 import 'package:flutter/material.dart';
 
 /// Bannière « Hors connexion » en tête d'écran (BRIEF §11.4).

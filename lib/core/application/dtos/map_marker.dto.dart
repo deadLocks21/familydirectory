@@ -1,4 +1,4 @@
-import 'package:family_directory/core/application/dtos/person.dto.dart';
+import 'package:familydirectory/core/application/dtos/person.dto.dart';
 
 /// Un marqueur = un foyer visible (regroupe ses habitants vivants).
 class MapMarkerDto {

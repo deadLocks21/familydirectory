@@ -1,9 +1,9 @@
 import 'package:dio/dio.dart';
-import 'package:family_directory/core/domain/model/egocentric_view.dart';
-import 'package:family_directory/core/domain/model/enums.dart';
-import 'package:family_directory/core/domain/model/household.dart';
-import 'package:family_directory/core/domain/services/households.repository.dart';
-import 'package:family_directory/infrastructure/http/error_mapper.dart';
+import 'package:familydirectory/core/domain/model/egocentric_view.dart';
+import 'package:familydirectory/core/domain/model/enums.dart';
+import 'package:familydirectory/core/domain/model/household.dart';
+import 'package:familydirectory/core/domain/services/households.repository.dart';
+import 'package:familydirectory/infrastructure/http/error_mapper.dart';
 
 class DioHouseholdsRepository implements HouseholdsRepository {
   final Dio _dio;

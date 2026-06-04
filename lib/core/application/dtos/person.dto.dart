@@ -1,6 +1,6 @@
-import 'package:family_directory/core/domain/model/enums.dart';
-import 'package:family_directory/core/domain/model/household.dart';
-import 'package:family_directory/core/domain/model/person.dart';
+import 'package:familydirectory/core/domain/model/enums.dart';
+import 'package:familydirectory/core/domain/model/household.dart';
+import 'package:familydirectory/core/domain/model/person.dart';
 
 /// Ce que l'UI affiche d'une personne (jamais l'entité Domain directement).
 class PersonDto {

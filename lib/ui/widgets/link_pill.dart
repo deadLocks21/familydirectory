@@ -1,5 +1,5 @@
-import 'package:family_directory/core/domain/model/enums.dart';
-import 'package:family_directory/ui/theme/app_colors.dart';
+import 'package:familydirectory/core/domain/model/enums.dart';
+import 'package:familydirectory/ui/theme/app_colors.dart';
 import 'package:flutter/material.dart';
 
 /// Pastille de lien colorée par catégorie (BRIEF §11.4) :

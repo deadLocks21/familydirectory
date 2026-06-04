@@ -1,8 +1,8 @@
-import 'package:family_directory/infrastructure/connectivity/providers/connectivity.providers.dart';
-import 'package:family_directory/ui/pages/person_edit/person_edit_sheet.dart';
-import 'package:family_directory/ui/router/app_router.dart';
-import 'package:family_directory/ui/theme/app_colors.dart';
-import 'package:family_directory/ui/widgets/offline_banner.dart';
+import 'package:familydirectory/infrastructure/connectivity/providers/connectivity.providers.dart';
+import 'package:familydirectory/ui/pages/person_edit/person_edit_sheet.dart';
+import 'package:familydirectory/ui/router/app_router.dart';
+import 'package:familydirectory/ui/theme/app_colors.dart';
+import 'package:familydirectory/ui/widgets/offline_banner.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';

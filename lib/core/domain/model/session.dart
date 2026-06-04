@@ -1,5 +1,5 @@
-import 'package:family_directory/core/domain/model/device.dart';
-import 'package:family_directory/core/domain/model/self_person.dart';
+import 'package:familydirectory/core/domain/model/device.dart';
+import 'package:familydirectory/core/domain/model/self_person.dart';
 
 /// Session authentifiée : JWT + device + fiche de la personne connectée.
 class Session {

@@ -1,9 +1,9 @@
-import 'package:family_directory/core/domain/exceptions/api.exception.dart';
-import 'package:family_directory/core/domain/model/egocentric_view.dart';
-import 'package:family_directory/core/domain/model/enums.dart';
-import 'package:family_directory/core/domain/model/household.dart';
-import 'package:family_directory/core/domain/services/connectivity.service.dart';
-import 'package:family_directory/core/domain/services/households.repository.dart';
+import 'package:familydirectory/core/domain/exceptions/api.exception.dart';
+import 'package:familydirectory/core/domain/model/egocentric_view.dart';
+import 'package:familydirectory/core/domain/model/enums.dart';
+import 'package:familydirectory/core/domain/model/household.dart';
+import 'package:familydirectory/core/domain/services/connectivity.service.dart';
+import 'package:familydirectory/core/domain/services/households.repository.dart';
 
 /// Création / édition de foyers (écriture en ligne uniquement).
 class HouseholdService {

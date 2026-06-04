@@ -1,4 +1,4 @@
-import 'package:family_directory/core/domain/services/calendar.repository.dart';
+import 'package:familydirectory/core/domain/services/calendar.repository.dart';
 
 /// Abonnement au flux d'anniversaires (BRIEF §6.6).
 class CalendarService {

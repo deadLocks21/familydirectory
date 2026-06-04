@@ -1,7 +1,7 @@
-import 'package:family_directory/core/domain/model/enums.dart';
-import 'package:family_directory/core/domain/model/links.dart';
-import 'package:family_directory/core/domain/services/links.repository.dart';
-import 'package:family_directory/infrastructure/in_memory/in_memory_backend.dart';
+import 'package:familydirectory/core/domain/model/enums.dart';
+import 'package:familydirectory/core/domain/model/links.dart';
+import 'package:familydirectory/core/domain/services/links.repository.dart';
+import 'package:familydirectory/infrastructure/in_memory/in_memory_backend.dart';
 
 class InMemoryLinksRepository implements LinksRepository {
   final InMemoryBackend _backend;

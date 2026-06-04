@@ -1,5 +1,5 @@
-import 'package:family_directory/core/domain/services/calendar.repository.dart';
-import 'package:family_directory/infrastructure/in_memory/in_memory_backend.dart';
+import 'package:familydirectory/core/domain/services/calendar.repository.dart';
+import 'package:familydirectory/infrastructure/in_memory/in_memory_backend.dart';
 
 class InMemoryCalendarRepository implements CalendarRepository {
   final InMemoryBackend _backend;

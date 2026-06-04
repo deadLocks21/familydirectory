@@ -1,5 +1,5 @@
 import 'package:dio/dio.dart';
-import 'package:family_directory/core/domain/model/session.dart';
+import 'package:familydirectory/core/domain/model/session.dart';
 
 /// Ajoute `Authorization: Bearer <jwt>` + `X-Device-Id` sur les routes protégées
 /// (ARCHITECTURE §6.1). Lecture paresseuse de la session → survit aux login/logout.

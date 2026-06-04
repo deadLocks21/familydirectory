@@ -1,9 +1,9 @@
-import 'package:family_directory/core/domain/model/egocentric_view.dart';
-import 'package:family_directory/core/domain/model/enums.dart';
-import 'package:family_directory/core/domain/model/household.dart';
-import 'package:family_directory/core/domain/model/links.dart';
-import 'package:family_directory/core/domain/model/person.dart';
-import 'package:family_directory/core/domain/model/self_person.dart';
+import 'package:familydirectory/core/domain/model/egocentric_view.dart';
+import 'package:familydirectory/core/domain/model/enums.dart';
+import 'package:familydirectory/core/domain/model/household.dart';
+import 'package:familydirectory/core/domain/model/links.dart';
+import 'package:familydirectory/core/domain/model/person.dart';
+import 'package:familydirectory/core/domain/model/self_person.dart';
 import 'package:uuid/uuid.dart';
 
 /// Backend en mémoire partagé : alimente le **mode démo** (et les tests) avec une

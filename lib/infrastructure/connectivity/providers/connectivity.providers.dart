@@ -1,5 +1,5 @@
-import 'package:family_directory/core/domain/services/connectivity.service.dart';
-import 'package:family_directory/infrastructure/connectivity/connectivity_plus.service.dart';
+import 'package:familydirectory/core/domain/services/connectivity.service.dart';
+import 'package:familydirectory/infrastructure/connectivity/connectivity_plus.service.dart';
 import 'package:flutter/foundation.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 

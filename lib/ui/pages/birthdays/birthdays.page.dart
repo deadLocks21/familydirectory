@@ -1,9 +1,9 @@
-import 'package:family_directory/core/application/dtos/birthday.dto.dart';
-import 'package:family_directory/core/domain/services/calendar.repository.dart';
-import 'package:family_directory/infrastructure/api/providers/data.providers.dart';
-import 'package:family_directory/ui/router/app_router.dart';
-import 'package:family_directory/ui/theme/app_colors.dart';
-import 'package:family_directory/ui/widgets/person_avatar.dart';
+import 'package:familydirectory/core/application/dtos/birthday.dto.dart';
+import 'package:familydirectory/core/domain/services/calendar.repository.dart';
+import 'package:familydirectory/infrastructure/api/providers/data.providers.dart';
+import 'package:familydirectory/ui/router/app_router.dart';
+import 'package:familydirectory/ui/theme/app_colors.dart';
+import 'package:familydirectory/ui/widgets/person_avatar.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';

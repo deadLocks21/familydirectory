@@ -1,12 +1,12 @@
-import 'package:family_directory/core/application/dtos/birthday.dto.dart';
-import 'package:family_directory/core/application/dtos/map_marker.dto.dart';
-import 'package:family_directory/core/application/dtos/person.dto.dart';
-import 'package:family_directory/core/application/dtos/tree_node.dto.dart';
-import 'package:family_directory/core/domain/model/egocentric_view.dart';
-import 'package:family_directory/core/domain/model/enums.dart';
-import 'package:family_directory/core/domain/services/connectivity.service.dart';
-import 'package:family_directory/core/domain/services/persons.repository.dart';
-import 'package:family_directory/core/domain/services/persons_cache.repository.dart';
+import 'package:familydirectory/core/application/dtos/birthday.dto.dart';
+import 'package:familydirectory/core/application/dtos/map_marker.dto.dart';
+import 'package:familydirectory/core/application/dtos/person.dto.dart';
+import 'package:familydirectory/core/application/dtos/tree_node.dto.dart';
+import 'package:familydirectory/core/domain/model/egocentric_view.dart';
+import 'package:familydirectory/core/domain/model/enums.dart';
+import 'package:familydirectory/core/domain/services/connectivity.service.dart';
+import 'package:familydirectory/core/domain/services/persons.repository.dart';
+import 'package:familydirectory/core/domain/services/persons_cache.repository.dart';
 
 /// Sert Annuaire / Carte / Arbre / Anniversaires depuis UNE vue égocentrée filtrée
 /// (ARCHITECTURE §5, §11). Gère la lecture hors-ligne via le cache (BRIEF §9.3).
