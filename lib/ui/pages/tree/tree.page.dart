@@ -126,33 +126,14 @@ class _TreeCanvasState extends State<TreeCanvas> {
                 ),
               ),
             ),
-            // Bouton de recentrage empilé au-dessus de la barre des non-rattachés :
-            // la Column garantit qu'il ne la chevauche jamais (pas de marge codée
-            // en dur). Sans barre, il dégage la nav flottante via le padding.
+            // Bouton de recentrage, au-dessus de la nav flottante.
             Positioned(
-              left: 0,
-              right: 0,
-              bottom: 0,
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Padding(
-                    padding: EdgeInsets.only(
-                      right: 16,
-                      bottom: widget.layout.unlinked.isEmpty ? navInset + 16 : 16,
-                    ),
-                    child: Align(
-                      alignment: Alignment.centerRight,
-                      child: _RecenterButton(
-                        onTap: () {
-                          if (_viewport != null) _frameTree(_viewport!);
-                        },
-                      ),
-                    ),
-                  ),
-                  if (widget.layout.unlinked.isNotEmpty)
-                    _UnlinkedBar(people: widget.layout.unlinked, bottomInset: navInset),
-                ],
+              right: 16,
+              bottom: navInset + 16,
+              child: _RecenterButton(
+                onTap: () {
+                  if (_viewport != null) _frameTree(_viewport!);
+                },
               ),
             ),
           ],
@@ -337,97 +318,6 @@ class _RecenterButton extends StatelessWidget {
             ],
           ),
         ),
-      ),
-    );
-  }
-}
-
-/// Barre du bas listant les personnes rattachées à la famille mais sans lien
-/// d'arbre (ni parent, ni conjoint, ni enfant connu dans la vue).
-class _UnlinkedBar extends StatelessWidget {
-  final List<TreeNodeDto> people;
-  // Hauteur de la nav flottante : le fond descend jusqu'en bas (derrière elle),
-  // mais le contenu reste au-dessus grâce à ce padding.
-  final double bottomInset;
-  const _UnlinkedBar({required this.people, this.bottomInset = 0});
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = context.appColors;
-    return Container(
-      decoration: BoxDecoration(
-        color: colors.surface,
-        border: Border(top: BorderSide(color: colors.outline)),
-        boxShadow: [
-          BoxShadow(color: Colors.black.withValues(alpha: 0.06), blurRadius: 10, offset: const Offset(0, -2)),
-        ],
-      ),
-      padding: EdgeInsets.fromLTRB(14, 8, 14, 12 + bottomInset),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            'Sans lien dans l’arbre',
-            style: TextStyle(
-              color: colors.textMuted,
-              fontSize: 11.5,
-              fontWeight: FontWeight.w600,
-              letterSpacing: 0.2,
-            ),
-          ),
-          const SizedBox(height: 8),
-          SizedBox(
-            height: 46,
-            child: ListView.separated(
-              scrollDirection: Axis.horizontal,
-              itemCount: people.length,
-              separatorBuilder: (_, _) => const SizedBox(width: 8),
-              itemBuilder: (context, i) {
-                final p = people[i].person;
-                return InkWell(
-                  borderRadius: BorderRadius.circular(999),
-                  onTap: () => context.push(AppRoutes.person(p.id)),
-                  child: Container(
-                    padding: const EdgeInsets.fromLTRB(6, 5, 12, 5),
-                    decoration: BoxDecoration(
-                      color: colors.surfaceAlt,
-                      borderRadius: BorderRadius.circular(999),
-                      border: Border.all(color: colors.outline),
-                    ),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        PersonAvatar(person: p, radius: 13),
-                        const SizedBox(width: 8),
-                        Column(
-                          mainAxisSize: MainAxisSize.min,
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              p.isDeceased ? '✝ ${p.firstName}' : p.firstName,
-                              style: TextStyle(
-                                color: colors.textPrimary,
-                                fontWeight: FontWeight.w600,
-                                fontSize: 12.5,
-                                height: 1.1,
-                              ),
-                            ),
-                            Text(
-                              p.relationLabel,
-                              style: TextStyle(color: colors.textMuted, fontSize: 10.5, height: 1.1),
-                            ),
-                          ],
-                        ),
-                      ],
-                    ),
-                  ),
-                );
-              },
-            ),
-          ),
-        ],
       ),
     );
   }
