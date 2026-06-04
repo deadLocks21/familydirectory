@@ -62,14 +62,14 @@ class _PhoneEntryPageState extends ConsumerState<PhoneEntryPage> {
                   keyboardType: TextInputType.phone,
                   decoration: const InputDecoration(
                     labelText: 'Numéro de téléphone',
-                    hintText: '+33 6 12 34 56 78',
+                    hintText: '06 12 34 56 78',
                     border: OutlineInputBorder(),
                   ),
                 ),
                 if (isDemo) ...[
                   const SizedBox(height: 8),
                   Text(
-                    'Mode démo : +33612345678, code 000000.',
+                    'Mode démo : 0612345678, code 000000.',
                     style: TextStyle(color: colors.textMuted, fontSize: 12),
                   ),
                 ],

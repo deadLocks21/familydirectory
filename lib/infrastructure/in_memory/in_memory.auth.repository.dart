@@ -15,7 +15,7 @@ class InMemoryAuthRepository implements AuthRepository {
 
   @override
   Future<DateTime> requestOtp(PhoneNumber phone) async {
-    if (phone.e164 != InMemoryBackend.demoPhone) {
+    if (phone != PhoneNumber.parse(InMemoryBackend.demoPhone)) {
       throw const UnknownPhoneNumberException();
     }
     return DateTime.now().add(const Duration(minutes: 5));
@@ -23,7 +23,7 @@ class InMemoryAuthRepository implements AuthRepository {
 
   @override
   Future<Session> verifyOtp(PhoneNumber phone, OtpCode code, Device device) async {
-    if (phone.e164 != InMemoryBackend.demoPhone) {
+    if (phone != PhoneNumber.parse(InMemoryBackend.demoPhone)) {
       throw const UnknownPhoneNumberException();
     }
     return Session(jwt: 'demo-jwt', device: device, person: _backend.me);

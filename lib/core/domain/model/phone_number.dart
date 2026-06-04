@@ -6,7 +6,11 @@ class PhoneNumber {
   const PhoneNumber._(this.e164);
 
   factory PhoneNumber.parse(String input) {
-    final stripped = input.replaceAll(RegExp(r'[\s.\-()]'), '');
+    var stripped = input.replaceAll(RegExp(r'[\s.\-()]'), '');
+    // Format national français (0X XX XX XX XX) → E.164 (+33…).
+    if (RegExp(r'^0[1-9]\d{8}$').hasMatch(stripped)) {
+      stripped = '+33${stripped.substring(1)}';
+    }
     if (!RegExp(r'^\+[1-9]\d{6,14}$').hasMatch(stripped)) {
       throw InvalidPhoneNumberException(input);
     }

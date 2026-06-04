@@ -17,7 +17,7 @@ class InMemoryBackend {
   }
   static final InMemoryBackend instance = InMemoryBackend._();
 
-  static const demoPhone = '+33612345678';
+  static const demoPhone = '0612345678';
   static const _uuid = Uuid();
 
   late SelfPerson me;
