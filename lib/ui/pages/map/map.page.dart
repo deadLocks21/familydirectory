@@ -44,9 +44,21 @@ class _MapboxView extends StatefulWidget {
 }
 
 class _MapboxViewState extends State<_MapboxView> {
+  /// Retrouve le foyer correspondant à un cercle tapé (id de l'annotation → marqueur).
+  final Map<String, MapMarkerDto> _markersById = {};
+
   Future<void> _onMapCreated(mb.MapboxMap map) async {
+    // Verrouille l'orientation : pas de rotation par geste ni via la boussole.
+    await map.gestures.updateSettings(
+      mb.GesturesSettings(rotateEnabled: false, pitchEnabled: false),
+    );
+    // Masque la boussole (sans rotation possible, elle n'a plus d'utilité).
+    await map.compass.updateSettings(mb.CompassSettings(enabled: false));
+    // Masque la barre d'échelle.
+    await map.scaleBar.updateSettings(mb.ScaleBarSettings(enabled: false));
+
     final manager = await map.annotations.createCircleAnnotationManager();
-    await manager.createMulti([
+    final created = await manager.createMulti([
       for (final m in widget.markers)
         mb.CircleAnnotationOptions(
           geometry: mb.Point(coordinates: mb.Position(m.longitude, m.latitude)),
@@ -56,55 +68,42 @@ class _MapboxViewState extends State<_MapboxView> {
           circleStrokeColor: 0xFFFFFFFF,
         ),
     ]);
+
+    // createMulti conserve l'ordre des marqueurs → on relie chaque cercle à son foyer.
+    for (var i = 0; i < created.length; i++) {
+      final annotation = created[i];
+      if (annotation != null) _markersById[annotation.id] = widget.markers[i];
+    }
+
+    manager.addOnCircleAnnotationClickListener(
+      _CircleClickListener((annotation) {
+        final marker = _markersById[annotation.id];
+        if (marker != null && mounted) showResidentsSheet(context, marker);
+      }),
+    );
   }
 
   @override
   Widget build(BuildContext context) {
     final first = widget.markers.first;
-    return Column(
-      children: [
-        Expanded(
-          child: mb.MapWidget(
-            key: const ValueKey('tribu-map'),
-            // ignore: deprecated_member_use
-            cameraOptions: mb.CameraOptions(
-              center: mb.Point(coordinates: mb.Position(first.longitude, first.latitude)),
-              zoom: 4.5,
-            ),
-            onMapCreated: _onMapCreated,
-          ),
-        ),
-        _MarkerStrip(markers: widget.markers),
-      ],
+    return mb.MapWidget(
+      key: const ValueKey('tribu-map'),
+      // ignore: deprecated_member_use
+      cameraOptions: mb.CameraOptions(
+        center: mb.Point(coordinates: mb.Position(first.longitude, first.latitude)),
+        zoom: 4.5,
+      ),
+      onMapCreated: _onMapCreated,
     );
   }
 }
 
-class _MarkerStrip extends StatelessWidget {
-  final List<MapMarkerDto> markers;
-  const _MarkerStrip({required this.markers});
+class _CircleClickListener extends mb.OnCircleAnnotationClickListener {
+  final void Function(mb.CircleAnnotation annotation) onClick;
+  _CircleClickListener(this.onClick);
 
   @override
-  Widget build(BuildContext context) {
-    final colors = context.appColors;
-    return SizedBox(
-      height: 64,
-      child: ListView.separated(
-        scrollDirection: Axis.horizontal,
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-        itemCount: markers.length,
-        separatorBuilder: (_, _) => const SizedBox(width: 8),
-        itemBuilder: (_, i) {
-          final m = markers[i];
-          return ActionChip(
-            avatar: Icon(Icons.home_outlined, color: colors.accent),
-            label: Text(m.label),
-            onPressed: () => showResidentsSheet(context, m),
-          );
-        },
-      ),
-    );
-  }
+  void onCircleAnnotationClick(mb.CircleAnnotation annotation) => onClick(annotation);
 }
 
 class _FallbackList extends StatelessWidget {

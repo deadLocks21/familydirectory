@@ -42,7 +42,7 @@ class SegmentedShell extends ConsumerWidget {
           ),
         ],
       ),
-      floatingActionButton: index == 2
+      floatingActionButton: index != 0
           ? null
           : FloatingActionButton.extended(
               onPressed: online ? () => showPersonEditSheet(context, ref) : null,
