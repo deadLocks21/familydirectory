@@ -2,8 +2,10 @@ import 'package:familydirectory/core/domain/model/egocentric_view.dart';
 import 'package:familydirectory/core/domain/model/enums.dart';
 import 'package:familydirectory/core/domain/model/person.dart';
 import 'package:familydirectory/infrastructure/api/providers/data.providers.dart';
+import 'package:familydirectory/infrastructure/geocoding/mapbox_geocoding.service.dart';
 import 'package:familydirectory/infrastructure/providers/app.providers.dart';
 import 'package:familydirectory/ui/theme/app_colors.dart';
+import 'package:familydirectory/ui/widgets/address_autocomplete_field.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -37,10 +39,7 @@ class _PersonEditSheetState extends ConsumerState<_PersonEditSheet> {
   DateTime? _birthDate;
 
   bool _ownAddress = false;
-  final _line1 = TextEditingController();
-  final _postal = TextEditingController();
-  final _city = TextEditingController();
-  final _country = TextEditingController(text: 'France');
+  AddressSuggestion? _address; // adresse choisie via l'autocomplétion Mapbox
 
   bool _saving = false;
   String? _error;
@@ -58,7 +57,7 @@ class _PersonEditSheetState extends ConsumerState<_PersonEditSheet> {
 
   @override
   void dispose() {
-    for (final c in [_first, _last, _phone, _line1, _postal, _city, _country]) {
+    for (final c in [_first, _last, _phone]) {
       c.dispose();
     }
     super.dispose();
@@ -89,8 +88,8 @@ class _PersonEditSheetState extends ConsumerState<_PersonEditSheet> {
         ),
         mode: mode,
       );
-      if (_ownAddress && _line1.text.trim().isNotEmpty) {
-        await householdService.create(_household(widget.existing.id), mode: mode);
+      if (_ownAddress && _address != null) {
+        await householdService.create(_household(widget.existing.id, _address!), mode: mode);
       }
       ref.invalidate(egocentricViewProvider);
       if (mounted) Navigator.of(context).pop();
@@ -104,11 +103,13 @@ class _PersonEditSheetState extends ConsumerState<_PersonEditSheet> {
     }
   }
 
-  NewHousehold _household(String personId) => NewHousehold(
-        addressLine1: _line1.text.trim(),
-        postalCode: _postal.text.trim(),
-        city: _city.text.trim(),
-        country: _country.text.trim(),
+  NewHousehold _household(String personId, AddressSuggestion a) => NewHousehold(
+        addressLine1: a.addressLine1,
+        postalCode: a.postalCode,
+        city: a.city,
+        country: a.country,
+        latitude: a.latitude,
+        longitude: a.longitude,
         assignPersonId: personId,
       );
 
@@ -189,36 +190,10 @@ class _PersonEditSheetState extends ConsumerState<_PersonEditSheet> {
               value: _ownAddress,
               onChanged: (v) => setState(() => _ownAddress = v),
             ),
-            if (_ownAddress) ...[
-              TextField(
-                controller: _line1,
-                decoration: const InputDecoration(labelText: 'Adresse', border: OutlineInputBorder()),
+            if (_ownAddress)
+              AddressAutocompleteField(
+                onSelected: (s) => setState(() => _address = s),
               ),
-              const SizedBox(height: 12),
-              Row(
-                children: [
-                  Expanded(
-                    child: TextField(
-                      controller: _postal,
-                      decoration: const InputDecoration(labelText: 'Code postal', border: OutlineInputBorder()),
-                    ),
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    flex: 2,
-                    child: TextField(
-                      controller: _city,
-                      decoration: const InputDecoration(labelText: 'Ville', border: OutlineInputBorder()),
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 12),
-              TextField(
-                controller: _country,
-                decoration: const InputDecoration(labelText: 'Pays', border: OutlineInputBorder()),
-              ),
-            ],
           ],
           if (_error != null) ...[
             const SizedBox(height: 12),

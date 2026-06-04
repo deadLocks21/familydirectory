@@ -1,11 +1,10 @@
-import 'dart:async';
-
 import 'package:familydirectory/core/domain/model/egocentric_view.dart';
 import 'package:familydirectory/core/domain/model/household.dart';
 import 'package:familydirectory/infrastructure/api/providers/data.providers.dart';
 import 'package:familydirectory/infrastructure/geocoding/mapbox_geocoding.service.dart';
 import 'package:familydirectory/infrastructure/providers/app.providers.dart';
 import 'package:familydirectory/ui/theme/app_colors.dart';
+import 'package:familydirectory/ui/widgets/address_autocomplete_field.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -37,15 +36,9 @@ class _HouseholdEditSheet extends ConsumerStatefulWidget {
 
 class _HouseholdEditSheetState extends ConsumerState<_HouseholdEditSheet> {
   late final TextEditingController _label;
-  late final TextEditingController _address;
 
-  /// Adresse retenue (composants + coordonnées) issue de la sélection Mapbox,
-  /// initialisée avec le foyer existant.
+  /// Adresse retenue (composants + coordonnées), initialisée avec le foyer.
   AddressSuggestion? _selected;
-
-  List<AddressSuggestion> _suggestions = const [];
-  bool _searching = false;
-  Timer? _debounce;
 
   bool _saving = false;
   String? _error;
@@ -55,7 +48,6 @@ class _HouseholdEditSheetState extends ConsumerState<_HouseholdEditSheet> {
     super.initState();
     final h = widget.household;
     _label = TextEditingController(text: h.label ?? '');
-    _address = TextEditingController(text: h.oneLineAddress);
     if (h.latitude != null && h.longitude != null) {
       _selected = AddressSuggestion(
         placeName: h.oneLineAddress,
@@ -71,43 +63,8 @@ class _HouseholdEditSheetState extends ConsumerState<_HouseholdEditSheet> {
 
   @override
   void dispose() {
-    _debounce?.cancel();
     _label.dispose();
-    _address.dispose();
     super.dispose();
-  }
-
-  void _onQueryChanged(String value) {
-    _debounce?.cancel();
-    // Taper réinvalide la sélection : il faut re-choisir une suggestion.
-    _selected = null;
-    _debounce = Timer(const Duration(milliseconds: 350), () => _search(value));
-  }
-
-  Future<void> _search(String value) async {
-    if (value.trim().length < 3) {
-      setState(() => _suggestions = const []);
-      return;
-    }
-    setState(() => _searching = true);
-    try {
-      final results = await ref.read(mapboxGeocodingProvider).suggest(value);
-      if (mounted) setState(() => _suggestions = results);
-    } catch (_) {
-      if (mounted) setState(() => _suggestions = const []);
-    } finally {
-      if (mounted) setState(() => _searching = false);
-    }
-  }
-
-  void _pick(AddressSuggestion s) {
-    setState(() {
-      _selected = s;
-      _address.text = s.placeName;
-      _suggestions = const [];
-      _error = null;
-    });
-    FocusScope.of(context).unfocus();
   }
 
   Future<void> _save() async {
@@ -166,48 +123,14 @@ class _HouseholdEditSheetState extends ConsumerState<_HouseholdEditSheet> {
             ),
           ),
           const SizedBox(height: 12),
-          TextField(
-            controller: _address,
-            onChanged: _onQueryChanged,
-            decoration: InputDecoration(
-              labelText: 'Adresse',
-              hintText: 'Rechercher une adresse…',
-              border: const OutlineInputBorder(),
-              prefixIcon: const Icon(Icons.search),
-              suffixIcon: _searching
-                  ? const Padding(
-                      padding: EdgeInsets.all(12),
-                      child: SizedBox(
-                        height: 16,
-                        width: 16,
-                        child: CircularProgressIndicator(strokeWidth: 2),
-                      ),
-                    )
-                  : (_selected != null
-                      ? Icon(Icons.check_circle, color: colors.accent)
-                      : null),
-            ),
+          AddressAutocompleteField(
+            initialText: widget.household.oneLineAddress,
+            initialSelection: _selected,
+            onSelected: (s) => setState(() {
+              _selected = s;
+              if (s != null) _error = null;
+            }),
           ),
-          if (_suggestions.isNotEmpty)
-            Container(
-              margin: const EdgeInsets.only(top: 4),
-              decoration: BoxDecoration(
-                color: colors.surface,
-                borderRadius: BorderRadius.circular(12),
-                border: Border.all(color: colors.outline),
-              ),
-              child: Column(
-                children: [
-                  for (final s in _suggestions)
-                    ListTile(
-                      dense: true,
-                      leading: Icon(Icons.place_outlined, color: colors.textMuted),
-                      title: Text(s.placeName, style: const TextStyle(fontSize: 14)),
-                      onTap: () => _pick(s),
-                    ),
-                ],
-              ),
-            ),
           if (_error != null) ...[
             const SizedBox(height: 12),
             Text(_error!, style: TextStyle(color: colors.terracotta)),
