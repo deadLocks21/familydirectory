@@ -1,4 +1,6 @@
 import 'package:familydirectory/infrastructure/api/providers/data.providers.dart';
+import 'package:familydirectory/infrastructure/connectivity/providers/connectivity.providers.dart';
+import 'package:familydirectory/ui/pages/household_edit/household_edit_sheet.dart';
 import 'package:familydirectory/ui/router/app_router.dart';
 import 'package:familydirectory/ui/theme/app_colors.dart';
 import 'package:familydirectory/ui/widgets/link_pill.dart';
@@ -17,9 +19,26 @@ class HouseholdDetailPage extends ConsumerWidget {
     final colors = context.appColors;
     final viewAsync = ref.watch(egocentricViewProvider);
     final service = ref.watch(directoryServiceProvider);
+    final online = ref.watch(connectivityStatusProvider).value ?? true;
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Foyer')),
+      appBar: AppBar(
+        title: const Text('Foyer'),
+        actions: [
+          IconButton(
+            tooltip: 'Modifier le foyer',
+            icon: const Icon(Icons.settings_outlined),
+            onPressed: online
+                ? () {
+                    final household = viewAsync.value?.householdById(householdId);
+                    if (household != null) {
+                      showHouseholdEditSheet(context, ref, household: household);
+                    }
+                  }
+                : null,
+          ),
+        ],
+      ),
       body: viewAsync.when(
         loading: () => const Center(child: CircularProgressIndicator()),
         error: (e, _) => Center(child: Text('$e')),
