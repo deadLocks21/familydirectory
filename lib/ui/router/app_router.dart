@@ -5,6 +5,7 @@ import 'package:familydirectory/ui/pages/auth/otp.page.dart';
 import 'package:familydirectory/ui/pages/auth/phone_entry.page.dart';
 import 'package:familydirectory/ui/pages/birthdays/birthdays.page.dart';
 import 'package:familydirectory/ui/pages/directory/directory.page.dart';
+import 'package:familydirectory/ui/pages/household_detail/household_detail.page.dart';
 import 'package:familydirectory/ui/pages/map/map.page.dart';
 import 'package:familydirectory/ui/pages/person_detail/person_detail.page.dart';
 import 'package:familydirectory/ui/pages/settings/settings.page.dart';
@@ -24,6 +25,7 @@ abstract final class AppRoutes {
   static const birthdays = '/birthdays';
   static const settings = '/settings';
   static String person(String id) => '/person/$id';
+  static String household(String id) => '/household/$id';
 }
 
 String _targetFor(SessionState s) => switch (s) {
@@ -71,6 +73,10 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: '/person/:id',
         builder: (_, state) => PersonDetailPage(personId: state.pathParameters['id']!),
+      ),
+      GoRoute(
+        path: '/household/:id',
+        builder: (_, state) => HouseholdDetailPage(householdId: state.pathParameters['id']!),
       ),
     ],
   );

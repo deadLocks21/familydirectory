@@ -1,4 +1,5 @@
 import 'package:familydirectory/core/application/dtos/birthday.dto.dart';
+import 'package:familydirectory/core/application/dtos/household.dto.dart';
 import 'package:familydirectory/core/application/dtos/map_marker.dto.dart';
 import 'package:familydirectory/core/application/dtos/person.dto.dart';
 import 'package:familydirectory/core/application/dtos/tree_node.dto.dart';
@@ -46,6 +47,56 @@ class DirectoryService {
               (dto.city?.toLowerCase().contains(q) ?? false),
         )
         .toList();
+  }
+
+  /// Annuaire des foyers : un foyer par groupe d'habitants vivants, trié par
+  /// ville puis nom. Filtre par ville, libellé du foyer, ou nom d'un habitant.
+  List<HouseholdDto> households(EgocentricView view, {String query = ''}) {
+    final q = query.trim().toLowerCase();
+    final all = _buildHouseholds(view);
+    all.sort((a, b) {
+      final byCity = a.city.toLowerCase().compareTo(b.city.toLowerCase());
+      return byCity != 0 ? byCity : a.displayName.toLowerCase().compareTo(b.displayName.toLowerCase());
+    });
+    if (q.isEmpty) return all;
+    return all
+        .where(
+          (h) =>
+              h.city.toLowerCase().contains(q) ||
+              h.displayName.toLowerCase().contains(q) ||
+              h.residents.any((p) => p.fullName.toLowerCase().contains(q)),
+        )
+        .toList();
+  }
+
+  /// Détail d'un foyer (null si introuvable / hors périmètre).
+  HouseholdDto? householdById(EgocentricView view, String id) =>
+      _buildHouseholds(view).where((h) => h.id == id).firstOrNull;
+
+  List<HouseholdDto> _buildHouseholds(EgocentricView view) {
+    final byHousehold = <String, List<PersonDto>>{};
+    for (final p in view.persons) {
+      if (p.isDeceased || p.householdId == null) continue;
+      final household = view.householdById(p.householdId);
+      if (household == null) continue;
+      byHousehold.putIfAbsent(p.householdId!, () => []).add(PersonDto.fromDomain(p, household));
+    }
+    final result = <HouseholdDto>[];
+    for (final entry in byHousehold.entries) {
+      final household = view.householdById(entry.key)!;
+      result.add(
+        HouseholdDto(
+          id: entry.key,
+          label: household.label,
+          city: household.city,
+          region: household.region,
+          oneLineAddress: household.oneLineAddress,
+          hasExactAddress: household.hasExactAddress,
+          residents: entry.value,
+        ),
+      );
+    }
+    return result;
   }
 
   List<MapMarkerDto> mapMarkers(EgocentricView view) {
