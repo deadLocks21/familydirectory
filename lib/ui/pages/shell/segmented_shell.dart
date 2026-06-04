@@ -28,6 +28,8 @@ class SegmentedShell extends ConsumerWidget {
     final online = ref.watch(connectivityStatusProvider).value ?? true;
 
     return Scaffold(
+      // La barre flottante passe par-dessus le contenu (qui s'étend derrière).
+      extendBody: true,
       appBar: AppBar(
         title: const Text('Ma Tribu'),
         actions: [
