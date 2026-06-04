@@ -76,6 +76,9 @@ class _TreeCanvasState extends State<TreeCanvas> {
   @override
   Widget build(BuildContext context) {
     final colors = context.appColors;
+    // Hauteur réservée par la barre de navigation flottante (extendBody) : on
+    // remonte les éléments ancrés en bas pour qu'ils passent au-dessus d'elle.
+    final navInset = MediaQuery.of(context).padding.bottom;
     return LayoutBuilder(
       builder: (context, constraints) {
         final viewport = constraints.biggest;
@@ -123,22 +126,35 @@ class _TreeCanvasState extends State<TreeCanvas> {
                 ),
               ),
             ),
+            // Bouton de recentrage empilé au-dessus de la barre des non-rattachés :
+            // la Column garantit qu'il ne la chevauche jamais (pas de marge codée
+            // en dur). Sans barre, il dégage la nav flottante via le padding.
             Positioned(
-              right: 16,
-              bottom: 16 + (widget.layout.unlinked.isEmpty ? 0 : 74),
-              child: _RecenterButton(
-                onTap: () {
-                  if (_viewport != null) _frameTree(_viewport!);
-                },
+              left: 0,
+              right: 0,
+              bottom: 0,
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Padding(
+                    padding: EdgeInsets.only(
+                      right: 16,
+                      bottom: widget.layout.unlinked.isEmpty ? navInset + 16 : 16,
+                    ),
+                    child: Align(
+                      alignment: Alignment.centerRight,
+                      child: _RecenterButton(
+                        onTap: () {
+                          if (_viewport != null) _frameTree(_viewport!);
+                        },
+                      ),
+                    ),
+                  ),
+                  if (widget.layout.unlinked.isNotEmpty)
+                    _UnlinkedBar(people: widget.layout.unlinked, bottomInset: navInset),
+                ],
               ),
             ),
-            if (widget.layout.unlinked.isNotEmpty)
-              Positioned(
-                left: 0,
-                right: 0,
-                bottom: 0,
-                child: _UnlinkedBar(people: widget.layout.unlinked),
-              ),
           ],
         );
       },
@@ -330,7 +346,10 @@ class _RecenterButton extends StatelessWidget {
 /// d'arbre (ni parent, ni conjoint, ni enfant connu dans la vue).
 class _UnlinkedBar extends StatelessWidget {
   final List<TreeNodeDto> people;
-  const _UnlinkedBar({required this.people});
+  // Hauteur de la nav flottante : le fond descend jusqu'en bas (derrière elle),
+  // mais le contenu reste au-dessus grâce à ce padding.
+  final double bottomInset;
+  const _UnlinkedBar({required this.people, this.bottomInset = 0});
 
   @override
   Widget build(BuildContext context) {
@@ -343,7 +362,7 @@ class _UnlinkedBar extends StatelessWidget {
           BoxShadow(color: Colors.black.withValues(alpha: 0.06), blurRadius: 10, offset: const Offset(0, -2)),
         ],
       ),
-      padding: const EdgeInsets.fromLTRB(14, 8, 14, 12),
+      padding: EdgeInsets.fromLTRB(14, 8, 14, 12 + bottomInset),
       child: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,
