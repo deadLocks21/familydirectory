@@ -92,6 +92,7 @@ class HouseholdDetailPage extends ConsumerWidget {
                     side: BorderSide(color: colors.outline),
                   ),
                   child: ListTile(
+                    contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
                     leading: PersonAvatar(person: p, radius: 20),
                     title: Text(p.fullName),
                     trailing: LinkPill(label: p.relationLabel, category: p.category),
