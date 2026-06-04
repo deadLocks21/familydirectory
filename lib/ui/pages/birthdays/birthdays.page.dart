@@ -18,13 +18,12 @@ class BirthdaysPage extends ConsumerWidget {
     return 'dans ${b.daysUntil} j';
   }
 
-  /// Date de naissance + âge actuel : « 12/05/1990 · 35 ans ».
+  /// Date de naissance + âge au prochain anniversaire : « 12/05/1990 · 36 ans ».
   String _birthLine(BirthdayDto b) {
     final d = b.person.birthDate;
     if (d == null) return '${b.turningAge} ans';
     final date = '${d.day.toString().padLeft(2, '0')}/${d.month.toString().padLeft(2, '0')}/${d.year}';
-    final age = b.person.age;
-    return age != null ? '$date · $age ans' : date;
+    return '$date · ${b.turningAge} ans';
   }
 
   @override
