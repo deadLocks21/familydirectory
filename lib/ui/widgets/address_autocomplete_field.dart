@@ -54,7 +54,18 @@ class _AddressAutocompleteFieldState extends ConsumerState<AddressAutocompleteFi
       _selected = null;
       widget.onSelected(null);
     }
+    setState(() {}); // rafraîchit l'icône (croix) selon le contenu
     _debounce = Timer(const Duration(milliseconds: 350), () => _search(value));
+  }
+
+  void _clear() {
+    _debounce?.cancel();
+    setState(() {
+      _controller.clear();
+      _suggestions = const [];
+      _selected = null;
+    });
+    widget.onSelected(null);
   }
 
   Future<void> _search(String value) async {
@@ -102,7 +113,20 @@ class _AddressAutocompleteFieldState extends ConsumerState<AddressAutocompleteFi
                     padding: EdgeInsets.all(12),
                     child: SizedBox(height: 16, width: 16, child: CircularProgressIndicator(strokeWidth: 2)),
                   )
-                : (_selected != null ? Icon(Icons.check_circle, color: colors.accent) : null),
+                : _controller.text.isEmpty
+                    ? null
+                    : Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          if (_selected != null)
+                            Icon(Icons.check_circle, color: colors.accent, size: 20),
+                          IconButton(
+                            icon: const Icon(Icons.close),
+                            tooltip: 'Effacer',
+                            onPressed: _clear,
+                          ),
+                        ],
+                      ),
           ),
         ),
         if (_suggestions.isNotEmpty)
