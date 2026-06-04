@@ -1,13 +1,14 @@
+import 'package:familydirectory/core/application/dtos/person.dto.dart';
+import 'package:familydirectory/core/domain/model/person.dart';
 import 'package:familydirectory/infrastructure/api/providers/data.providers.dart';
 import 'package:familydirectory/infrastructure/connectivity/providers/connectivity.providers.dart';
 import 'package:familydirectory/ui/pages/household_edit/household_edit_sheet.dart';
-import 'package:familydirectory/ui/router/app_router.dart';
+import 'package:familydirectory/ui/pages/person_edit/person_edit_sheet.dart';
 import 'package:familydirectory/ui/theme/app_colors.dart';
 import 'package:familydirectory/ui/widgets/link_pill.dart';
 import 'package:familydirectory/ui/widgets/person_avatar.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
 
 /// Détail d'un foyer (depuis l'Annuaire) : adresse + liste des habitants.
 class HouseholdDetailPage extends ConsumerWidget {
@@ -84,31 +85,127 @@ class HouseholdDetailPage extends ConsumerWidget {
               ),
               const SizedBox(height: 8),
               for (final p in household.residents)
-                Card(
-                  margin: const EdgeInsets.only(bottom: 10),
-                  color: colors.surface,
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(16),
-                    side: BorderSide(color: colors.outline),
-                  ),
-                  child: ListTile(
-                    contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-                    leading: PersonAvatar(person: p, radius: 20),
-                    title: Text(p.fullName),
-                    trailing: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        LinkPill(label: p.relationLabel, category: p.category),
-                        const SizedBox(width: 4),
-                        Icon(Icons.chevron_right, color: colors.textMuted),
-                      ],
-                    ),
-                    onTap: () => context.push(AppRoutes.person(p.id)),
-                  ),
+                _ResidentTile(
+                  person: p,
+                  domain: view.persons.where((x) => x.id == p.id).firstOrNull,
+                  online: online,
                 ),
             ],
           );
         },
+      ),
+    );
+  }
+}
+
+/// Carte d'un habitant : tap → déplie les infos ; appui long → édite la fiche.
+class _ResidentTile extends ConsumerStatefulWidget {
+  final PersonDto person;
+  final Person? domain;
+  final bool online;
+  const _ResidentTile({required this.person, required this.domain, required this.online});
+
+  @override
+  ConsumerState<_ResidentTile> createState() => _ResidentTileState();
+}
+
+class _ResidentTileState extends ConsumerState<_ResidentTile> {
+  bool _expanded = false;
+
+  String _formatDate(DateTime d) =>
+      '${d.day.toString().padLeft(2, '0')}/${d.month.toString().padLeft(2, '0')}/${d.year}';
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.appColors;
+    final p = widget.person;
+    final canEdit = widget.domain != null && p.canEdit && widget.online;
+
+    return Card(
+      margin: const EdgeInsets.only(bottom: 10),
+      color: colors.surface,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(16),
+        side: BorderSide(color: colors.outline),
+      ),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          ListTile(
+            contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+            leading: PersonAvatar(person: p, radius: 20),
+            title: Text(p.fullName),
+            trailing: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                LinkPill(label: p.relationLabel, category: p.category),
+                const SizedBox(width: 4),
+                Icon(_expanded ? Icons.expand_less : Icons.expand_more, color: colors.textMuted),
+              ],
+            ),
+            onTap: () => setState(() => _expanded = !_expanded),
+            onLongPress: canEdit
+                ? () => showPersonEditSheet(context, ref, existing: widget.domain!)
+                : null,
+          ),
+          AnimatedSize(
+            duration: const Duration(milliseconds: 200),
+            curve: Curves.easeOut,
+            child: _expanded
+                ? Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 0, 16, 14),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        if (p.birthDate != null && !p.isDeceased)
+                          _DetailRow(
+                            icon: Icons.cake_outlined,
+                            text: p.age != null
+                                ? '${_formatDate(p.birthDate!)} · ${p.age} ans'
+                                : _formatDate(p.birthDate!),
+                          ),
+                        if (p.isDeceased && p.deathYear != null)
+                          _DetailRow(
+                            icon: Icons.local_florist_outlined,
+                            text: 'Décédé·e en ${p.deathYear}',
+                          ),
+                        if (p.phoneNumber != null)
+                          _DetailRow(icon: Icons.phone_outlined, text: p.phoneNumber!),
+                        if (canEdit)
+                          Padding(
+                            padding: const EdgeInsets.only(top: 6),
+                            child: Text(
+                              'Appui long pour modifier la fiche.',
+                              style: TextStyle(color: colors.textMuted, fontSize: 11.5),
+                            ),
+                          ),
+                      ],
+                    ),
+                  )
+                : const SizedBox(width: double.infinity),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _DetailRow extends StatelessWidget {
+  final IconData icon;
+  final String text;
+  const _DetailRow({required this.icon, required this.text});
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.appColors;
+    return Padding(
+      padding: const EdgeInsets.only(top: 6),
+      child: Row(
+        children: [
+          Icon(icon, size: 16, color: colors.textMuted),
+          const SizedBox(width: 8),
+          Expanded(child: Text(text, style: TextStyle(color: colors.textPrimary, fontSize: 13.5))),
+        ],
       ),
     );
   }
