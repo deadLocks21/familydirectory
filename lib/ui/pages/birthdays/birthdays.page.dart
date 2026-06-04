@@ -1,13 +1,11 @@
 import 'package:familydirectory/core/application/dtos/birthday.dto.dart';
 import 'package:familydirectory/core/domain/services/calendar.repository.dart';
 import 'package:familydirectory/infrastructure/api/providers/data.providers.dart';
-import 'package:familydirectory/ui/router/app_router.dart';
 import 'package:familydirectory/ui/theme/app_colors.dart';
 import 'package:familydirectory/ui/widgets/person_avatar.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
 
 class BirthdaysPage extends ConsumerWidget {
   const BirthdaysPage({super.key});
@@ -70,7 +68,6 @@ class BirthdaysPage extends ConsumerWidget {
                         const Icon(Icons.cake_outlined),
                       ],
                     ),
-                    onTap: () => context.push(AppRoutes.person(b.person.id)),
                   ),
                 ),
             ],
