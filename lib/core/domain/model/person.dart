@@ -14,7 +14,6 @@ class Person {
   final Role role;
   final bool claimed;
   final String? photoUrl;
-  final String? bio;
   final String? householdId;
   final String? phoneNumber; // null hors tier A (filtré serveur)
   final String relationLabel; // « Mère », « Cousin germain », « Moi »
@@ -39,7 +38,6 @@ class Person {
     this.birthDate,
     this.deathDate,
     this.photoUrl,
-    this.bio,
     this.householdId,
     this.phoneNumber,
   });
@@ -58,7 +56,6 @@ class Person {
     role: Role.fromWire(json['role'] as String?),
     claimed: json['claimed'] as bool? ?? false,
     photoUrl: json['photo_url'] as String?,
-    bio: json['bio'] as String?,
     householdId: json['household_id'] as String?,
     phoneNumber: json['phone_number'] as String?,
     relationLabel: json['relation_label'] as String? ?? '',
@@ -79,7 +76,6 @@ class Person {
     'role': role.wire,
     'claimed': claimed,
     'photo_url': photoUrl,
-    'bio': bio,
     'household_id': householdId,
     'phone_number': phoneNumber,
     'relation_label': relationLabel,

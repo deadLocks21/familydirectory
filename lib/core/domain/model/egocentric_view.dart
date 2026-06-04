@@ -65,7 +65,6 @@ class PersonPatch {
   final bool phoneNumberProvided;
   final String? householdId;
   final bool householdIdProvided;
-  final String? bio;
 
   const PersonPatch({
     this.firstName,
@@ -79,7 +78,6 @@ class PersonPatch {
     this.phoneNumberProvided = false,
     this.householdId,
     this.householdIdProvided = false,
-    this.bio,
   });
 
   Map<String, dynamic> toJson() => {
@@ -92,7 +90,6 @@ class PersonPatch {
       'death_date': deathDate?.toIso8601String().substring(0, 10),
     if (phoneNumberProvided) 'phone_number': phoneNumber,
     if (householdIdProvided) 'household_id': householdId,
-    if (bio != null) 'bio': bio,
   };
 }
 

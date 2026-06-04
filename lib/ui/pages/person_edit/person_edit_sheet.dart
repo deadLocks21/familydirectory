@@ -33,7 +33,6 @@ class _PersonEditSheetState extends ConsumerState<_PersonEditSheet> {
   late final TextEditingController _first;
   late final TextEditingController _last;
   late final TextEditingController _phone;
-  late final TextEditingController _bio;
   Gender _gender = Gender.unknown;
   DateTime? _birthDate;
 
@@ -53,14 +52,13 @@ class _PersonEditSheetState extends ConsumerState<_PersonEditSheet> {
     _first = TextEditingController(text: e.firstName);
     _last = TextEditingController(text: e.lastName);
     _phone = TextEditingController(text: e.phoneNumber ?? '');
-    _bio = TextEditingController(text: e.bio ?? '');
     _gender = e.gender;
     _birthDate = e.birthDate;
   }
 
   @override
   void dispose() {
-    for (final c in [_first, _last, _phone, _bio, _line1, _postal, _city, _country]) {
+    for (final c in [_first, _last, _phone, _line1, _postal, _city, _country]) {
       c.dispose();
     }
     super.dispose();
@@ -86,7 +84,6 @@ class _PersonEditSheetState extends ConsumerState<_PersonEditSheet> {
           lastName: _last.text.trim(),
           gender: _gender.wire,
           birthDate: _birthDate,
-          bio: _bio.text.trim().isEmpty ? null : _bio.text.trim(),
           phoneNumber: _phone.text.trim().isEmpty ? null : _phone.text.trim(),
           phoneNumberProvided: true,
         ),
@@ -165,12 +162,6 @@ class _PersonEditSheetState extends ConsumerState<_PersonEditSheet> {
               hintText: '+33…',
               border: OutlineInputBorder(),
             ),
-          ),
-          const SizedBox(height: 12),
-          TextField(
-            controller: _bio,
-            maxLines: 2,
-            decoration: const InputDecoration(labelText: 'Bio (optionnel)', border: OutlineInputBorder()),
           ),
           const SizedBox(height: 16),
           SwitchListTile(

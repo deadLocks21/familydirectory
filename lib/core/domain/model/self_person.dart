@@ -13,7 +13,6 @@ class SelfPerson {
   final Role role;
   final bool claimed;
   final String? photoUrl;
-  final String? bio;
   final String? householdId;
 
   const SelfPerson({
@@ -28,7 +27,6 @@ class SelfPerson {
     this.deathDate,
     this.phoneNumber,
     this.photoUrl,
-    this.bio,
     this.householdId,
   });
 
@@ -46,7 +44,6 @@ class SelfPerson {
     role: Role.fromWire(json['role'] as String?),
     claimed: json['claimed'] as bool? ?? false,
     photoUrl: json['photo_url'] as String?,
-    bio: json['bio'] as String?,
     householdId: json['household_id'] as String?,
   );
 
@@ -62,7 +59,6 @@ class SelfPerson {
     'role': role.wire,
     'claimed': claimed,
     'photo_url': photoUrl,
-    'bio': bio,
     'household_id': householdId,
   };
 

@@ -131,7 +131,6 @@ class InMemoryBackend {
       role: p.role,
       claimed: p.claimed,
       photoUrl: p.photoUrl,
-      bio: p.bio,
       householdId: p.householdId,
     );
   }
