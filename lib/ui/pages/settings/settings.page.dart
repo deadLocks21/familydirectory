@@ -1,8 +1,11 @@
 import 'package:familydirectory/core/application/dtos/session_state.dart';
 import 'package:familydirectory/core/domain/model/enums.dart';
 import 'package:familydirectory/core/domain/model/self_person.dart';
+import 'package:familydirectory/infrastructure/api/providers/data.providers.dart';
 import 'package:familydirectory/infrastructure/auth/providers/auth.providers.dart';
+import 'package:familydirectory/infrastructure/connectivity/providers/connectivity.providers.dart';
 import 'package:familydirectory/infrastructure/providers/app.providers.dart';
+import 'package:familydirectory/ui/pages/household_edit/household_edit_sheet.dart';
 import 'package:familydirectory/ui/theme/app_colors.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -21,6 +24,12 @@ class SettingsPage extends ConsumerWidget {
     };
     final mode = ref.watch(adminModeControllerProvider);
     final isSuperAdmin = me?.role == Role.superAdmin;
+    final online = ref.watch(connectivityStatusProvider).value ?? true;
+    // Mon foyer (pour éditer mon adresse), depuis la vue égocentrée.
+    final view = ref.watch(egocentricViewProvider).value;
+    final myHousehold = (me?.householdId != null && view != null)
+        ? view.householdById(me!.householdId)
+        : null;
 
     return Scaffold(
       appBar: AppBar(title: const Text('Profil & réglages')),
@@ -44,6 +53,29 @@ class SettingsPage extends ConsumerWidget {
                 ),
                 title: Text(me.fullName),
                 subtitle: Text(_roleLabel(me.role)),
+              ),
+            ),
+            const SizedBox(height: 16),
+          ],
+          if (myHousehold != null) ...[
+            Card(
+              color: colors.surface,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(18),
+                side: BorderSide(color: colors.outline),
+              ),
+              child: ListTile(
+                leading: Icon(Icons.home_outlined, color: colors.accent),
+                title: const Text('Mon adresse'),
+                subtitle: Text(
+                  myHousehold.hasExactAddress ? myHousehold.oneLineAddress : myHousehold.city,
+                  style: TextStyle(color: colors.textMuted),
+                ),
+                trailing: const Icon(Icons.settings_outlined),
+                enabled: online,
+                onTap: online
+                    ? () => showHouseholdEditSheet(context, ref, household: myHousehold)
+                    : null,
               ),
             ),
             const SizedBox(height: 16),
