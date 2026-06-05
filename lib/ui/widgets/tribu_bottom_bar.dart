@@ -21,33 +21,45 @@ class TribuBottomBar extends StatelessWidget {
     final colors = context.appColors;
     return SafeArea(
       top: false,
-      child: Container(
-        margin: const EdgeInsets.fromLTRB(16, 0, 16, 12),
-        padding: const EdgeInsets.all(6),
-        decoration: BoxDecoration(
-          color: colors.surface,
-          borderRadius: BorderRadius.circular(28),
-          border: Border.all(color: colors.outline),
-          boxShadow: [
-            BoxShadow(
-              color: colors.textPrimary.withValues(alpha: 0.08),
-              blurRadius: 20,
-              offset: const Offset(0, 6),
-            ),
-          ],
-        ),
-        child: Row(
-          children: [
-            for (var i = 0; i < items.length; i++)
-              Expanded(
-                child: _BarItem(
-                  item: items[i],
-                  selected: i == selectedIndex,
-                  colors: colors,
-                  onTap: () => onChanged(i),
+      child: Align(
+        // Largeur bornée + alignée à gauche : barre compacte en desktop/tablette,
+        // sans la faire flotter (aucun effet sur mobile, plus étroit).
+        // heightFactor: 1.0 → l'Align épouse la hauteur de la barre (sinon il
+        // s'étire et la centre verticalement dans la page) ; centré horizontalement
+        // en bas, comme à l'origine, mais avec largeur bornée.
+        alignment: Alignment.center,
+        heightFactor: 1.0,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 440),
+          child: Container(
+            margin: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+            padding: const EdgeInsets.all(6),
+            decoration: BoxDecoration(
+              color: colors.surface,
+              borderRadius: BorderRadius.circular(28),
+              border: Border.all(color: colors.outline),
+              boxShadow: [
+                BoxShadow(
+                  color: colors.textPrimary.withValues(alpha: 0.08),
+                  blurRadius: 20,
+                  offset: const Offset(0, 6),
                 ),
-              ),
-          ],
+              ],
+            ),
+            child: Row(
+              children: [
+                for (var i = 0; i < items.length; i++)
+                  Expanded(
+                    child: _BarItem(
+                      item: items[i],
+                      selected: i == selectedIndex,
+                      colors: colors,
+                      onTap: () => onChanged(i),
+                    ),
+                  ),
+              ],
+            ),
+          ),
         ),
       ),
     );

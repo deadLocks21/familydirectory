@@ -58,53 +58,59 @@ class _OtpPageState extends ConsumerState<OtpPage> {
             Center(
               child: SingleChildScrollView(
                 padding: const EdgeInsets.all(28),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Text(
-                      'Entre ton code',
-                      style: Theme.of(context).textTheme.headlineSmall,
-                    ),
-                    const SizedBox(height: 8),
-                    Text(
-                      'Code envoyé par SMS au $phone',
-                      textAlign: TextAlign.center,
-                      style: TextStyle(color: colors.textMuted),
-                    ),
-                    const SizedBox(height: 28),
-                    TextField(
-                      controller: _controller,
-                      keyboardType: TextInputType.number,
-                      textAlign: TextAlign.center,
-                      maxLength: 6,
-                      style: const TextStyle(fontSize: 24, letterSpacing: 8),
-                      decoration: const InputDecoration(
-                        counterText: '',
-                        hintText: '••••••',
-                        border: OutlineInputBorder(),
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 380),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(
+                        'Entre ton code',
+                        style: Theme.of(context).textTheme.headlineSmall,
                       ),
-                    ),
-                    if (_error != null) ...[
-                      const SizedBox(height: 12),
-                      Text(_error!, style: TextStyle(color: colors.terracotta)),
+                      const SizedBox(height: 8),
+                      Text(
+                        'Code envoyé par SMS au $phone',
+                        textAlign: TextAlign.center,
+                        style: TextStyle(color: colors.textMuted),
+                      ),
+                      const SizedBox(height: 28),
+                      TextField(
+                        controller: _controller,
+                        keyboardType: TextInputType.number,
+                        textAlign: TextAlign.center,
+                        maxLength: 6,
+                        style: const TextStyle(fontSize: 24, letterSpacing: 8),
+                        decoration: const InputDecoration(
+                          counterText: '',
+                          hintText: '••••••',
+                          border: OutlineInputBorder(),
+                        ),
+                      ),
+                      if (_error != null) ...[
+                        const SizedBox(height: 12),
+                        Text(
+                          _error!,
+                          style: TextStyle(color: colors.terracotta),
+                        ),
+                      ],
+                      const SizedBox(height: 24),
+                      SizedBox(
+                        width: double.infinity,
+                        child: FilledButton(
+                          onPressed: _loading ? null : _submit,
+                          child: _loading
+                              ? const SizedBox(
+                                  height: 20,
+                                  width: 20,
+                                  child: CircularProgressIndicator(
+                                    strokeWidth: 2,
+                                  ),
+                                )
+                              : const Text('Se connecter'),
+                        ),
+                      ),
                     ],
-                    const SizedBox(height: 24),
-                    SizedBox(
-                      width: double.infinity,
-                      child: FilledButton(
-                        onPressed: _loading ? null : _submit,
-                        child: _loading
-                            ? const SizedBox(
-                                height: 20,
-                                width: 20,
-                                child: CircularProgressIndicator(
-                                  strokeWidth: 2,
-                                ),
-                              )
-                            : const Text('Se connecter'),
-                      ),
-                    ),
-                  ],
+                  ),
                 ),
               ),
             ),
