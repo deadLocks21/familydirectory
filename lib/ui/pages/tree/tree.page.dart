@@ -276,7 +276,12 @@ class _EdgePainter extends CustomPainter {
     }
 
     for (final c in layout.couples) {
-      canvas.drawLine(c.a, c.b, couple);
+      if (c.points.length < 2) continue;
+      final path = Path()..moveTo(c.points.first.dx, c.points.first.dy);
+      for (final p in c.points.skip(1)) {
+        path.lineTo(p.dx, p.dy);
+      }
+      canvas.drawPath(path, couple);
     }
   }
 

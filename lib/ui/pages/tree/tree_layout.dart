@@ -27,11 +27,12 @@ class _Unit {
   double get width => satelliteId == null ? kCardW : kCardW * 2 + kCoupleGap;
 }
 
-/// Trait de couple : segment horizontal reliant deux conjoints (bord à bord).
+/// Trait de couple : polyligne reliant deux conjoints. Cas courant = segment
+/// bord à bord (2 points) ; si une carte s'intercale, routage orthogonal par le
+/// couloir sous la rangée (4 points) pour ne pas passer sous les cartes.
 class CoupleEdge {
-  final Offset a;
-  final Offset b;
-  const CoupleEdge(this.a, this.b);
+  final List<Offset> points;
+  const CoupleEdge(this.points);
 }
 
 /// Trait de filiation : un « peigne » reliant le milieu d'un couple à ses enfants.
@@ -153,6 +154,51 @@ class TreeLayout {
         if (!assigned.contains(r)) buildUnit(r),
     ];
 
+    // Unité racine contenant un id donné (recherche dans la forêt).
+    _Unit? rootUnitContaining(String id) {
+      bool contains(_Unit u) =>
+          u.primaryId == id || u.satelliteId == id || u.children.any(contains);
+      for (final ru in rootUnits) {
+        if (contains(ru)) return ru;
+      }
+      return null;
+    }
+
+    // Pousse la branche menant à `targetId` vers le bord (gauche ou droite) à
+    // chaque niveau, pour rapprocher la cible de la frontière de sa famille.
+    bool reorderToward(_Unit u, String targetId, bool toLeft) {
+      if (u.primaryId == targetId || u.satelliteId == targetId) return true;
+      for (var i = 0; i < u.children.length; i++) {
+        if (reorderToward(u.children[i], targetId, toLeft)) {
+          final c = u.children.removeAt(i);
+          if (toLeft) {
+            u.children.insert(0, c);
+          } else {
+            u.children.add(c);
+          }
+          return true;
+        }
+      }
+      return false;
+    }
+
+    // Quick win : ancrer le couple de l'ego. Si l'ego et son/sa conjoint·e
+    // appartiennent à deux familles racines distinctes (chacun·e a son ascendance),
+    // on place la famille du/de la conjoint·e juste à gauche de celle de l'ego et
+    // on amène les deux mariés sur la frontière commune — sinon le trait de couple
+    // traverse toute la largeur en passant sous les autres cartes.
+    final egoPartnerId = partnerOf(egoId);
+    if (egoPartnerId != null) {
+      final egoRoot = rootUnitContaining(egoId);
+      final partnerRoot = rootUnitContaining(egoPartnerId);
+      if (egoRoot != null && partnerRoot != null && !identical(egoRoot, partnerRoot)) {
+        rootUnits.remove(partnerRoot);
+        rootUnits.insert(rootUnits.indexOf(egoRoot), partnerRoot);
+        reorderToward(partnerRoot, egoPartnerId, false); // conjoint·e vers la droite
+        reorderToward(egoRoot, egoId, true); // ego vers la gauche
+      }
+    }
+
     // Largeur d'un sous-arbre = max(largeur propre, somme des enfants).
     double subtreeWidth(_Unit u) {
       if (u.children.isEmpty) return u.width;
@@ -209,6 +255,7 @@ class TreeLayout {
     // Traits de couple (dédupliqués), seulement si les deux cartes sont posées.
     final couples = <CoupleEdge>[];
     final seenPair = <String>{};
+    final allRects = rects.values.toList();
     for (final n in nodes) {
       final a = n.person.id;
       for (final b in n.partnerIds) {
@@ -219,10 +266,31 @@ class TreeLayout {
         final rb = rects[b]!;
         final left = ra.left <= rb.left ? ra : rb;
         final right = ra.left <= rb.left ? rb : ra;
-        couples.add(CoupleEdge(
-          Offset(left.right, left.center.dy),
-          Offset(right.left, right.center.dy),
-        ));
+        final sameRow = (left.top - right.top).abs() < 0.5;
+        // Une carte tierce s'intercale-t-elle entre les conjoints, sur la rangée ?
+        final blocked = sameRow &&
+            allRects.any((r) =>
+                !identical(r, left) &&
+                !identical(r, right) &&
+                (r.center.dy - left.center.dy).abs() < 0.5 &&
+                r.left >= left.right - 0.5 &&
+                r.right <= right.left + 0.5);
+        if (sameRow && !blocked) {
+          // Adjacents : segment droit bord à bord.
+          couples.add(CoupleEdge([
+            Offset(left.right, left.center.dy),
+            Offset(right.left, right.center.dy),
+          ]));
+        } else {
+          // Routage orthogonal par le couloir sous la rangée.
+          final busY = max(left.bottom, right.bottom) + kRowGap * 0.4;
+          couples.add(CoupleEdge([
+            Offset(left.center.dx, left.bottom),
+            Offset(left.center.dx, busY),
+            Offset(right.center.dx, busY),
+            Offset(right.center.dx, right.bottom),
+          ]));
+        }
       }
     }
 
