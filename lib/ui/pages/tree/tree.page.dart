@@ -258,6 +258,12 @@ class _EdgePainter extends CustomPainter {
       ..style = PaintingStyle.stroke
       ..strokeWidth = 2.6
       ..strokeCap = StrokeCap.round;
+    // Union dissoute (séparé·e / divorcé·e / veuf·ve) : trait atténué + pointillé.
+    final coupleDissolved = Paint()
+      ..color = colors.terracotta.withValues(alpha: 0.45)
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 2.0
+      ..strokeCap = StrokeCap.butt;
 
     for (final f in layout.families) {
       final path = Path()
@@ -277,11 +283,37 @@ class _EdgePainter extends CustomPainter {
 
     for (final c in layout.couples) {
       if (c.points.length < 2) continue;
-      final path = Path()..moveTo(c.points.first.dx, c.points.first.dy);
-      for (final p in c.points.skip(1)) {
-        path.lineTo(p.dx, p.dy);
+      final dissolved = c.status == UnionStatus.separated ||
+          c.status == UnionStatus.divorced ||
+          c.status == UnionStatus.widowed;
+      if (dissolved) {
+        _drawDashedPolyline(canvas, c.points, coupleDissolved);
+      } else {
+        final path = Path()..moveTo(c.points.first.dx, c.points.first.dy);
+        for (final p in c.points.skip(1)) {
+          path.lineTo(p.dx, p.dy);
+        }
+        canvas.drawPath(path, couple);
       }
-      canvas.drawPath(path, couple);
+    }
+  }
+
+  // Trace une polyligne en pointillé (segments de 6px, trous de 4px).
+  void _drawDashedPolyline(Canvas canvas, List<Offset> points, Paint paint) {
+    const dash = 6.0, gap = 4.0;
+    for (var i = 0; i < points.length - 1; i++) {
+      final a = points[i], b = points[i + 1];
+      final seg = b - a;
+      final len = seg.distance;
+      if (len == 0) continue;
+      final dir = seg / len;
+      var d = 0.0;
+      while (d < len) {
+        final start = a + dir * d;
+        final end = a + dir * min(d + dash, len);
+        canvas.drawLine(start, end, paint);
+        d += dash + gap;
+      }
     }
   }
 

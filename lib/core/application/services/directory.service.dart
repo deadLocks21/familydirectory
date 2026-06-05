@@ -154,9 +154,12 @@ class DirectoryService {
       childrenOf.putIfAbsent(link.parentId, () => []).add(link.childId);
     }
     final partnersOf = <String, List<String>>{};
+    final partnerStatusOf = <String, Map<String, UnionStatus>>{};
     for (final u in view.unions) {
       partnersOf.putIfAbsent(u.personAId, () => []).add(u.personBId);
       partnersOf.putIfAbsent(u.personBId, () => []).add(u.personAId);
+      partnerStatusOf.putIfAbsent(u.personAId, () => {})[u.personBId] = u.status;
+      partnerStatusOf.putIfAbsent(u.personBId, () => {})[u.personAId] = u.status;
     }
 
     final generation = <String, int>{view.egoId: 0};
@@ -191,6 +194,7 @@ class DirectoryService {
             generation: generation[p.id] ?? 0,
             parentIds: parentsOf[p.id] ?? const [],
             partnerIds: partnersOf[p.id] ?? const [],
+            partnerStatus: partnerStatusOf[p.id] ?? const {},
           ),
         )
         .toList()
