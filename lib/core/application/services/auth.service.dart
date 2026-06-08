@@ -42,4 +42,15 @@ class AuthService {
   }
 
   Future<Device> currentDevice() => _store.readOrCreateDevice();
+
+  Future<DateTime> requestAccountDeletionOtp(PhoneNumber phone) =>
+      _auth.requestAccountDeletionOtp(phone);
+
+  /// Supprime le compte côté serveur (retire le numéro, garde la fiche), puis
+  /// efface session et cache locaux — le device est déjà supprimé côté serveur.
+  Future<void> deleteAccount(PhoneNumber phone, OtpCode code) async {
+    await _auth.confirmAccountDeletion(phone, code);
+    await _store.clear();
+    await _cache.clear();
+  }
 }

@@ -66,4 +66,29 @@ class DioAuthRepository implements AuthRepository {
       // Logout best-effort : on efface localement quoi qu'il arrive.
     }
   }
+
+  @override
+  Future<DateTime> requestAccountDeletionOtp(PhoneNumber phone) async {
+    try {
+      final res = await _dio.post<Map<String, dynamic>>(
+        '/account/delete/request-otp',
+        data: {'phone_number': phone.e164},
+      );
+      return DateTime.parse(res.data!['expires_at'] as String);
+    } on DioException catch (e) {
+      throw mapAuthError(e);
+    }
+  }
+
+  @override
+  Future<void> confirmAccountDeletion(PhoneNumber phone, OtpCode code) async {
+    try {
+      await _dio.post<void>(
+        '/account/delete/confirm',
+        data: {'phone_number': phone.e164, 'code': code.value},
+      );
+    } on DioException catch (e) {
+      throw mapAuthError(e);
+    }
+  }
 }

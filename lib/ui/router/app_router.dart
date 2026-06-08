@@ -8,6 +8,7 @@ import 'package:familydirectory/ui/pages/directory/directory.page.dart';
 import 'package:familydirectory/ui/pages/household_detail/household_detail.page.dart';
 import 'package:familydirectory/ui/pages/map/map.page.dart';
 import 'package:familydirectory/ui/pages/person_detail/person_detail.page.dart';
+import 'package:familydirectory/ui/pages/settings/delete_account.page.dart';
 import 'package:familydirectory/ui/pages/settings/settings.page.dart';
 import 'package:familydirectory/ui/pages/shell/segmented_shell.dart';
 import 'package:familydirectory/ui/pages/tree/tree.page.dart';
@@ -24,6 +25,7 @@ abstract final class AppRoutes {
   static const tree = '/tree';
   static const birthdays = '/birthdays';
   static const settings = '/settings';
+  static const deleteAccount = '/settings/delete-account';
   static String person(String id) => '/person/$id';
   static String household(String id) => '/household/$id';
 }
@@ -70,6 +72,10 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       ),
       GoRoute(path: AppRoutes.birthdays, builder: (_, _) => const BirthdaysPage()),
       GoRoute(path: AppRoutes.settings, builder: (_, _) => const SettingsPage()),
+      GoRoute(
+        path: AppRoutes.deleteAccount,
+        builder: (_, _) => const DeleteAccountPage(),
+      ),
       GoRoute(
         path: '/person/:id',
         builder: (_, state) => PersonDetailPage(personId: state.pathParameters['id']!),

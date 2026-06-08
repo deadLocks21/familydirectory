@@ -34,4 +34,20 @@ class InMemoryAuthRepository implements AuthRepository {
 
   @override
   Future<void> logout(Session session) async {}
+
+  @override
+  Future<DateTime> requestAccountDeletionOtp(PhoneNumber phone) async {
+    if (phone != PhoneNumber.parse(InMemoryBackend.demoPhone)) {
+      throw const UnknownPhoneNumberException();
+    }
+    return DateTime.now().add(const Duration(minutes: 5));
+  }
+
+  @override
+  Future<void> confirmAccountDeletion(PhoneNumber phone, OtpCode code) async {
+    if (phone != PhoneNumber.parse(InMemoryBackend.demoPhone)) {
+      throw const UnknownPhoneNumberException();
+    }
+    // Démo : tout code à 6 chiffres est accepté (comme verifyOtp).
+  }
 }

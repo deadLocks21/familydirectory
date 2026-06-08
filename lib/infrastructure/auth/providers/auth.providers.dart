@@ -139,6 +139,54 @@ class SessionController extends _$SessionController {
     state = const Anonymous();
   }
 
+  /// Numéro (identité de connexion) de la personne connectée, ou null.
+  PhoneNumber? _currentSelfPhone() {
+    final self = switch (state) {
+      Authenticated(:final session) || Claiming(:final session) => session.person,
+      _ => null,
+    };
+    final raw = self?.phoneNumber;
+    if (raw == null) return null;
+    try {
+      return PhoneNumber.parse(raw);
+    } on AuthException {
+      return null;
+    }
+  }
+
+  /// Demande un code de suppression de compte, au numéro de la personne connectée.
+  /// Renvoie un message d'erreur, ou null en cas de succès.
+  Future<String?> requestAccountDeletionOtp() async {
+    final phone = _currentSelfPhone();
+    if (phone == null) return 'Aucun numéro associé à ton compte.';
+    try {
+      await _auth.requestAccountDeletionOtp(phone);
+      return null;
+    } on AuthException catch (e) {
+      return e.message;
+    }
+  }
+
+  /// Confirme la suppression : retire le compte côté serveur (le numéro, en
+  /// gardant la fiche) puis déconnecte → retour à l'accueil. Message d'erreur, ou null.
+  Future<String?> confirmAccountDeletion(String rawCode) async {
+    final phone = _currentSelfPhone();
+    if (phone == null) return 'Aucun numéro associé à ton compte.';
+    final OtpCode code;
+    try {
+      code = OtpCode.parse(rawCode);
+    } on AuthException catch (e) {
+      return e.message;
+    }
+    try {
+      await _auth.deleteAccount(phone, code);
+      state = const Anonymous();
+      return null;
+    } on AuthException catch (e) {
+      return e.message;
+    }
+  }
+
   /// Appelé par l'intercepteur quand le JWT/device est invalidé côté serveur.
   void onUnauthorized() {
     ref.read(sessionStoreProvider).clear();

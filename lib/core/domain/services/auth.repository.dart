@@ -9,4 +9,9 @@ abstract interface class AuthRepository {
   Future<Session> verifyOtp(PhoneNumber phone, OtpCode code, Device device);
   Future<Session> confirmClaim(Session session); // POST /me/claim → fiche réclamée
   Future<void> logout(Session session); // supprime le device côté serveur
+
+  // Suppression de compte (conformité stores) : retire le numéro de connexion
+  // mais garde la fiche. Confirmée par OTP. Endpoints publics /account/delete/*.
+  Future<DateTime> requestAccountDeletionOtp(PhoneNumber phone); // → expiresAt
+  Future<void> confirmAccountDeletion(PhoneNumber phone, OtpCode code);
 }

@@ -689,6 +689,14 @@ Session? currentSession(Ref ref) => switch (ref.watch(sessionControllerProvider)
 
 L'`AuthInterceptor` (§6.1) lit `currentSessionProvider` ⇒ chaque requête protégée porte `Authorization: Bearer <jwt>` + `X-Device-Id`.
 
+### 8.4 Suppression de compte (conformité stores)
+
+Depuis **Réglages → « Supprimer mon compte »** (`DeleteAccountPage`), une personne connectée supprime son compte sans quitter l'app (exigence Apple/Google). Le « compte » **est** le numéro de téléphone (identité de connexion) : on le **retire** (plus de connexion possible) mais on **garde la fiche** (nœud de l'arbre, de nouveau gérée par les proches). Confirmé par **OTP/SMS**, sur le même socle que la connexion :
+
+- **Port `AuthRepository`** : `requestAccountDeletionOtp(phone)` + `confirmAccountDeletion(phone, code)` → endpoints publics `POST /account/delete/{request-otp,confirm}` (impls `Dio`/`InMemory`).
+- **`AuthService.deleteAccount(...)`** confirme côté serveur puis **efface session + cache** locaux (le device est déjà supprimé côté serveur).
+- **`SessionController`** : `requestAccountDeletionOtp()` / `confirmAccountDeletion(rawCode)` utilisent le numéro de la personne connectée ; en cas de succès, l'état repasse à `Anonymous` → le routeur ramène à l'écran d'accueil.
+
 ---
 
 ## 9. Navigation (go_router)

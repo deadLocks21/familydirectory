@@ -6,9 +6,11 @@ import 'package:familydirectory/infrastructure/auth/providers/auth.providers.dar
 import 'package:familydirectory/infrastructure/connectivity/providers/connectivity.providers.dart';
 import 'package:familydirectory/infrastructure/providers/app.providers.dart';
 import 'package:familydirectory/ui/pages/household_edit/household_edit_sheet.dart';
+import 'package:familydirectory/ui/router/app_router.dart';
 import 'package:familydirectory/ui/theme/app_colors.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
 class SettingsPage extends ConsumerWidget {
   const SettingsPage({super.key});
@@ -106,6 +108,30 @@ class SettingsPage extends ConsumerWidget {
             onTap: () => ref.read(sessionControllerProvider.notifier).logout(),
           ),
         ],
+      ),
+      // Suppression de compte : épinglée tout en bas de la page, discrète, pour
+      // ne pas la confondre avec « Se déconnecter » — mais accessible (stores).
+      bottomNavigationBar: SafeArea(
+        top: false,
+        child: Padding(
+          padding: const EdgeInsets.only(top: 4, bottom: 8),
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              TextButton(
+                onPressed: () => context.push(AppRoutes.deleteAccount),
+                child: Text(
+                  'Supprimer mon compte',
+                  style: TextStyle(
+                    color: colors.textMuted,
+                    fontSize: 13,
+                    decoration: TextDecoration.underline,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
       ),
     );
   }
