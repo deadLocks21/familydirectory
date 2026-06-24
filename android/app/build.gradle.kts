@@ -50,7 +50,14 @@ android {
 
     buildTypes {
         release {
-            signingConfig = signingConfigs.getByName("release")
+            // Signe avec la clé upload si `key.properties` est présent (généré par
+            // la CI GitHub Actions à partir des secrets, cf. .github/workflows/release.yml),
+            // sinon retombe sur la clé debug pour que `flutter run --release` marche en local.
+            signingConfig = if (keystorePropertiesFile.exists()) {
+                signingConfigs.getByName("release")
+            } else {
+                signingConfigs.getByName("debug")
+            }
         }
     }
 }

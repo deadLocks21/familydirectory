@@ -1,0 +1,46 @@
+# CI GitHub de l'app — validation (analyze + test).
+#
+# Miroir de la validation GitLab, pour que le dépôt GitHub ait sa propre CI.
+# GitLab reste la CI canonique (+ versioning semantic-release) ; ce workflow est
+# utile si des contributeurs passent par GitHub. Supprimable si GitHub ne doit
+# servir QUE au build/publication stores (release.yml).
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+# Annule les runs obsolètes sur une même branche/PR.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  FLUTTER_VERSION: "3.41.7"
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          channel: stable
+          cache: true
+
+      - name: Dépendances
+        run: flutter pub get
+
+      # Les *.g.dart (Riverpod + drift) sont gitignorés : on les régénère.
+      - name: Codegen (build_runner)
+        run: dart run build_runner build --delete-conflicting-outputs
+
+      - name: Analyze
+        run: flutter analyze
+
+      - name: Tests
+        run: flutter test
