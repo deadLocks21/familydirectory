@@ -48,5 +48,7 @@ app.*.map.json
 /android/app/profile
 /android/app/release
 
-# Code généré (build_runner : Riverpod + drift) — régénéré via dart run build_runner build
-*.g.dart
+# Le code généré (build_runner : Riverpod + drift) est VERSIONNÉ — comme dans
+# motorz/mission-resistance. C'est ce qui permet à la CI et au Dockerfile web de
+# ne pas relancer build_runner. Après modif d'un provider/table :
+#   dart run build_runner build --delete-conflicting-outputs   (puis commit)

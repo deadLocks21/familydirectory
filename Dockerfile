@@ -36,9 +36,8 @@ RUN flutter pub get
 
 COPY . .
 
-# Les *.g.dart (Riverpod + drift) sont gitignorés : on les régénère ici, après
-# la copie des sources. (motorz commite les siens et n'a pas cette étape.)
-RUN dart run build_runner build --delete-conflicting-outputs
+# Pas de `build_runner` ici : le code généré (Riverpod + drift) est versionné,
+# il arrive donc avec les sources.
 
 # `--build-name/-number` ne sont passés que s'ils sont fournis : sinon Flutter
 # lit `version:` dans pubspec.yaml, ce qu'on veut pour un build local.
