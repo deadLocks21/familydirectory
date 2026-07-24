@@ -1,3 +1,7 @@
+# Outillage semantic-release (Node) — cf. package.json
+node_modules/
+.npm/
+
 # Miscellaneous
 *.class
 *.log

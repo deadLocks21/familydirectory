@@ -1,57 +1,72 @@
-# CI GitLab de l'app — Flutter · Riverpod · drift
+# GitLab CI pour Ma Tribu (app)
 #
-# GitLab porte la VALIDATION + le VERSIONING ; le build & la publication stores
-# se font côté GitHub Actions (cf. .github/workflows/release.yml).
-#
-#   codegen  → build_runner (les *.g.dart sont gitignorés : à régénérer en CI)
-#   validate → flutter analyze + flutter test
-#   release  → semantic-release : bump pubspec, commit `chore(release)`, tag `vX.Y.Z`
-#   mirror   → push branches + tags vers GitHub (déclenche le workflow Release)
+# Trois rôles :
+#   - validation      : codegen (build_runner) → flutter analyze + flutter test
+#   - `semantic-release` : versioning automatique sur push `main`.
+#   - `mirror-to-github` : push forcé des branches + tags vers le miroir
+#     GitHub, d'où GitHub Actions prend le relais pour le build & publish
+#     (Android / iOS / Web) — cf. .github/workflows/release.yml.
 #
 # Flow complet :
-#   1. Dev pousse des commits conventionnels sur main (feat:, fix:, …)
-#   2. semantic-release lit les commits depuis le dernier tag, bump pubspec.yaml,
-#      commit `chore(release): X.Y.Z`, crée et pousse le tag `vX.Y.Z`.
-#   3. Le job `mirror` pousse main + tags vers GitHub → GitHub Actions détecte le
-#      tag `v*` et lance le build/publication (Play internal + TestFlight).
+#   1. Dev pousse des commits conventionnels sur main (feat:, fix:, ...)
+#   2. semantic-release lit les commits depuis le dernier tag
+#   3. Bump `version:` dans pubspec.yaml + commit `chore(release): X.Y.Z`
+#   4. Crée et pousse le tag `vX.Y.Z` sur GitLab
+#   5. `mirror-to-github` (stage `.post`, donc après) repousse main + tags
+#      vers GitHub
+#   6. GitHub Actions détecte le tag `v*` → build, publish stores + web, Release
 #
-# IMPORTANT — pas de `[skip ci]` dans le message de release : GitHub interprète
-# ce marqueur sur le tag mirroré et SKIP le workflow. L'anti-boucle GitLab passe
-# par une règle qui ignore les commits dont le titre commence par `chore(release)`.
+# Pourquoi un job CI plutôt que le seul miroir natif GitLab : le push
+# mirroring intégré est asynchrone et best-effort — il peut retarder ou rater
+# le tag, et donc ne jamais déclencher les Actions. Ce job le force dans le
+# pipeline et échoue visiblement s'il ne passe pas.
 #
-# Variables CI/CD requises (Settings → CI/CD → Variables) :
-#   GITLAB_TOKEN  Project/Group Access Token, rôle Maintainer, scope `write_repository`,
-#                 autorisé à pousser sur la branche protégée `main` + les tags `v*`. (masqué)
-#   GITHUB_TOKEN  GitHub PAT (scope `repo`) du miroir, pour pousser branches + tags. (masqué)
+# Note : on n'utilise PAS `[skip ci]` dans le message de release. GitHub Actions
+# interprète ce marqueur sur le tag mirroré et skip notre workflow côté
+# GitHub. À la place, on casse la boucle GitLab via une `rules:` qui ignore
+# les commits dont le titre commence par `chore(release)`.
+#
+# Différence assumée avec motorz : on garde ici une étape de validation
+# (analyze + test), absente de sa CI. Elle est neutralisée sur les pipelines
+# de tag et de commit `chore(release)`, qui ne font donc tourner que le miroir.
+#
+# Pré-requis GitLab :
+#   - Variable CI/CD `GITLAB_TOKEN` : Project Access Token avec scope
+#     `write_repository` et rôle `Maintainer` (Settings → Access Tokens).
+#   - Variable CI/CD `GITHUB_TOKEN` (masquée) : PAT GitHub avec droit
+#     d'écriture sur le dépôt miroir — classic avec scope `repo`, ou
+#     fine-grained avec `Contents: read & write`.
+#   - Si la branche `main` est protégée : ajouter le bot/token aux
+#     utilisateurs autorisés à push + autoriser le push de tags `v*`
+#     (Settings → Repository → Protected branches / Protected tags).
+
+variables:
+  GITHUB_MIRROR_URL: "https://github.com/<org>/family-directory-app.git"
+  FLUTTER_VERSION: "3.41.7" # doit correspondre à un tag publié sur ghcr.io/cirruslabs/flutter
+  PUB_CACHE: "$CI_PROJECT_DIR/.pub-cache"
 
 stages:
   - codegen
   - validate
   - release
-  - mirror
 
-variables:
-  FLUTTER_VERSION: "3.41.7" # doit correspondre à un tag publié sur ghcr.io/cirruslabs/flutter
-  PUB_CACHE: "$CI_PROJECT_DIR/.pub-cache"
-  # URL HTTPS du dépôt GitHub miroir (à adapter). Le token vient de $GITHUB_TOKEN.
-  GITHUB_MIRROR_URL: "https://github.com/<org>/family-directory-app.git"
-
+# Évite le doublon pipeline de branche + pipeline de MR. On NE bloque PAS les
+# commits `chore(release)` ici : leur pipeline doit tourner pour que
+# `mirror-to-github` serve de filet (cf. ce job).
 workflow:
   rules:
-    # Les tags (créés par semantic-release) lancent toujours un pipeline, pour
-    # mirorer vers GitHub — même si le commit pointé est un `chore(release)`.
-    - if: '$CI_COMMIT_TAG'
-    # Anti-boucle : le commit de release ne doit pas relancer un pipeline de branche.
-    - if: '$CI_COMMIT_TITLE =~ /^chore\(release\)/'
-      when: never
     - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
     - if: '$CI_COMMIT_BRANCH && $CI_OPEN_MERGE_REQUESTS'
       when: never
     - if: '$CI_COMMIT_BRANCH'
+    - if: '$CI_COMMIT_TAG'
 
-# Règles communes des jobs de validation : tout sauf les pipelines de tag.
+# Validation : ni sur les tags, ni sur le commit de release — ces pipelines-là
+# ne doivent faire tourner que `mirror-to-github`.
 .validate_rules: &validate_rules
   - if: '$CI_COMMIT_TAG'
+    when: never
+  - if: '$CI_COMMIT_TITLE =~ /^chore\(release\)/'
     when: never
   - when: on_success
 
@@ -103,50 +118,64 @@ test:
     paths:
       - coverage/lcov.info
 
-# Versioning par convention de commits. Uniquement sur push direct main.
-# semantic-release : calcule la version, écrit pubspec.yaml (sed), commit
-# `chore(release)` + crée/pousse le tag `vX.Y.Z`. Le build number store est
-# recalculé côté GitHub (get-latest-build-number) : inutile ici.
-release:
+semantic-release:
   stage: release
-  image: node:22 # inclut git (≠ node:22-slim)
+  image: node:22
   needs: [analyze, test]
   variables:
-    # semantic-release a besoin de tout l'historique et de tous les tags.
+    # `clone` + depth 0 : semantic-release a besoin de tout l'historique
+    # et de tous les tags pour calculer le prochain numéro de version.
     GIT_STRATEGY: clone
     GIT_DEPTH: 0
-  rules:
-    - if: '$CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH && $CI_PIPELINE_SOURCE == "push"'
+  cache:
+    key:
+      files:
+        - package-lock.json
+    paths:
+      - .npm/
   before_script:
-    - git config --global user.email "ci@family-directory"
+    - npm ci --cache .npm --prefer-offline
     - git config --global user.name "GitLab CI Bot"
+    - git config --global user.email "ci@gitlab.com"
+    # On réécrit l'origine avec le token pour pouvoir push commit + tag.
     - git remote set-url origin "https://oauth2:${GITLAB_TOKEN}@${CI_SERVER_HOST}/${CI_PROJECT_PATH}.git"
     - git fetch --tags
   script:
-    - >
-      npx --yes
-      -p semantic-release@24
-      -p @semantic-release/commit-analyzer
-      -p @semantic-release/release-notes-generator
-      -p @semantic-release/exec
-      -p @semantic-release/git
-      -p conventional-changelog-conventionalcommits
-      semantic-release
+    - npx semantic-release
+  rules:
+    # Garde anti-boucle : le commit de release que ce job produit a pour
+    # titre `chore(release): X.Y.Z`. Sans cette règle on bouclerait à
+    # l'infini (le push du commit re-déclenche le job, qui repousse, etc.).
+    # Remplace `[skip ci]` dans le message — voir l'en-tête du fichier.
+    - if: '$CI_COMMIT_TITLE =~ /^chore\(release\)/'
+      when: never
+    # Uniquement sur push direct main (pas sur MR, pas sur tag).
+    - if: '$CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH && $CI_PIPELINE_SOURCE == "push"'
 
-# Pousse main + tags vers GitHub. Sur push main (sync branche) ET sur tag (c'est
-# le tag mirroré qui déclenche le workflow Release côté GitHub Actions).
-mirror:
-  stage: mirror
+mirror-to-github:
+  # Stage `.post` : s'exécute après TOUS les autres stages. Le clone ci-dessous
+  # a donc lieu APRÈS que semantic-release ait poussé son commit et son tag sur
+  # GitLab — c'est ce qui permet de mirrorer le tag `vX.Y.Z` fraîchement créé
+  # dans le pipeline courant, sans attendre un pipeline suivant.
+  stage: .post
   image: alpine/git:latest
   variables:
+    # Clone complet : on repousse toutes les branches et tous les tags, pas
+    # seulement le ref du pipeline.
     GIT_STRATEGY: clone
     GIT_DEPTH: 0
-  rules:
-    - if: '$CI_COMMIT_TAG'
-    - if: '$CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH && $CI_PIPELINE_SOURCE == "push"'
   before_script:
-    - git fetch origin --tags --force --prune
+    # `${VAR#https://}` retire le préfixe pour réinjecter le token dans l'URL.
     - git remote add github "https://oauth2:${GITHUB_TOKEN}@${GITHUB_MIRROR_URL#https://}"
   script:
-    - git push --force github "refs/remotes/origin/${CI_DEFAULT_BRANCH}:refs/heads/${CI_DEFAULT_BRANCH}"
+    # Pas de `git push --mirror` : il pousserait aussi les refs internes GitLab
+    # (refs/pipelines/*, refs/merge-requests/*) et supprimerait côté GitHub tout
+    # ref absent d'ici. On énumère explicitement les branches, puis les tags.
+    - git push --force github "refs/remotes/origin/*:refs/heads/*"
     - git push --force --tags github
+  rules:
+    # Pas de garde `chore(release)` ici, contrairement au job ci-dessus : le
+    # pipeline déclenché par le commit de release ne fait tourner QUE ce job,
+    # et sert de filet si le mirroring du pipeline précédent a échoué.
+    - if: '$CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH && $CI_PIPELINE_SOURCE == "push"'
+    - if: '$CI_COMMIT_TAG'

@@ -8,13 +8,20 @@
 #   1) prepare         Calcule la version (depuis le tag ou pubspec.yaml).
 #   2) build-android   AAB + APK universel signés (artifacts, pas encore publiés).
 #      build-ios       .ipa signé App Store (artifact, pas encore publié).
-#   3) build-gate      Sentinelle : vérifie que les builds d'app sont verts.
+#      build-web       Image Docker nginx + bundle Flutter web, exportée en tar
+#                      (artifact). Rien n'est poussé sur Docker Hub ici.
+#   3) build-gate      Sentinelle : vérifie que les builds sont verts.
 #   4) publish-android Upload sur le Play Store, piste "internal".
 #      publish-ios     Upload sur TestFlight (les testeurs internes reçoivent
 #                      le build automatiquement).
+#      publish-web     Charge l'artifact, pousse :X.Y.Z / :sha / :latest sur
+#                      Docker Hub, puis déclenche docker-updater.
 #   5) release         Crée la GitHub Release avec l'AAB + l'APK + l'IPA.
 #
-# CIBLES : Android + iOS uniquement (pas de desktop/web).
+# CIBLES : Android + iOS + Web. Pas de desktop (macOS/Windows/Linux).
+# CANAL WEB : self-hosted, image Docker publique → docker-updater. Buildé ici,
+# sur le même tag et avec les mêmes `--dart-define` que les binaires store, pour
+# qu'une version publiée désigne partout le même code.
 #
 # Secrets requis (Settings → Secrets and variables → Actions → Secrets) :
 #   ANDROID_KEYSTORE_BASE64        keystore upload (.jks) encodé base64
@@ -26,22 +33,24 @@
 #   APP_STORE_CONNECT_ISSUER_ID          Issuer ID du compte App Store Connect
 #   APP_STORE_CONNECT_PRIVATE_KEY        contenu du .p8 de la clé API
 #   CERTIFICATE_PRIVATE_KEY              clé privée du cert Apple Distribution
-#   MAPBOX_TOKEN                         token Mapbox (cartes — sinon carte vide)
+#   MAPBOX_TOKEN                         token Mapbox (cartes)
+#   DOCKERHUB_TOKEN                access token Docker Hub (canal web)
+#   DEPLOY_URL                     base de l'API docker-updater (canal web)
+#   DEPLOY_TOKEN                   jeton du conteneur côté docker-updater
+#   SIGNOZ_INGESTION_KEY           clé d'ingestion Signoz (optionnelle — vide =
+#                                  app en ConsoleLogger, pas de remontée Signoz)
+#   API_BASE_URL                   URL du backend (optionnelle — vide = jumeau démo)
 #
-# Secrets optionnels (télémétrie Signoz — sans eux, l'app journalise en console
-# seulement, sans expédier vers Signoz ; API_BASE_URL vide → jumeau démo) :
-#   API_BASE_URL                   URL du backend, ex. https://api.matribu.app
-#   SIGNOZ_INGEST_URL              endpoint OTLP HTTP, ex.
-#                                  https://ingest.eu.signoz.cloud:443/v1/logs
-#   SIGNOZ_INGESTION_KEY           clé d'ingestion Signoz Cloud (signoz-access-token)
-#
-# Variable requise (Settings → Secrets and variables → Actions → Variables) :
+# Variables requises (mêmes réglages, onglet « Variables ») :
 #   APP_STORE_APPLE_ID             Apple ID numérique de l'app sur App Store
-#                                  Connect (nécessaire au calcul du build number iOS)
+#                                  Connect (calcul du build number iOS)
+#   DOCKERHUB_USERNAME             espace de noms Docker Hub ; l'image publiée
+#                                  est `<DOCKERHUB_USERNAME>/matribu-web`
+#   DEPLOY_CONTAINER_NAME          (optionnelle) défaut : matribu-web
 #
 # Pré-requis Play Console : l'app `fr.dtfh.familydirectory` doit exister dans la
-# console et un premier AAB peut devoir être uploadé manuellement avant que l'API
-# accepte les publications automatiques sur la piste internal.
+# console et un premier AAB peut devoir être uploadé manuellement avant que
+# l'API accepte les publications automatiques sur la piste internal.
 # Pré-requis App Store Connect : app Ma Tribu (bundle `fr.dtfh.familydirectory`,
 # plateforme iOS) créée + groupe TestFlight interne. Le provisioning profile
 # App Store est généré automatiquement au premier build par
@@ -57,6 +66,17 @@ on:
 concurrency:
   group: release-${{ github.ref }}
   cancel-in-progress: true
+
+# Config partagée, injectée dans le binaire via `--dart-define` à la
+# compilation. Sans SIGNOZ_INGEST_URL, l'app retombe sur ConsoleLoggerService.
+env:
+  SIGNOZ_INGEST_URL: "https://ingest.eu.signoz.cloud:443/v1/logs"
+  SIGNOZ_ENV: "production"
+  # Source unique de la version Flutter : consommée par les jobs store via
+  # `subosito/flutter-action` et par `build-web` via un `--build-arg` (le
+  # Dockerfile compile dans l'image `cirruslabs/flutter`). Les faire diverger
+  # produirait un binaire store et un bundle web compilés différemment.
+  FLUTTER_VERSION: "3.41.7"
 
 jobs:
   prepare:
@@ -95,15 +115,9 @@ jobs:
       PACKAGE_NAME: "fr.dtfh.familydirectory"
       GCLOUD_SERVICE_ACCOUNT_CREDENTIALS: ${{ secrets.GCLOUD_SERVICE_ACCOUNT_CREDENTIALS }}
       VERSION: ${{ needs.prepare.outputs.version }}
-      # URL du backend injectée au build. VIDE → jumeau de démo (InMemory*), aucun
-      # appel réseau. Token Mapbox requis pour l'affichage des cartes.
       API_BASE_URL: ${{ secrets.API_BASE_URL }}
       MAPBOX_TOKEN: ${{ secrets.MAPBOX_TOKEN }}
-      # Télémétrie Signoz injectée au build via --dart-define. Sans
-      # SIGNOZ_INGEST_URL, l'app retombe sur le logger console (Signoz off).
-      SIGNOZ_INGEST_URL: ${{ secrets.SIGNOZ_INGEST_URL }}
       SIGNOZ_INGESTION_KEY: ${{ secrets.SIGNOZ_INGESTION_KEY }}
-      SIGNOZ_ENV: "production"
 
     steps:
       - uses: actions/checkout@v4
@@ -117,7 +131,7 @@ jobs:
 
       - uses: subosito/flutter-action@v2
         with:
-          flutter-version: "3.41.7"
+          flutter-version: ${{ env.FLUTTER_VERSION }}
           channel: stable
           cache: true
 
@@ -220,13 +234,9 @@ jobs:
       BUNDLE_ID: "fr.dtfh.familydirectory"
       APP_STORE_APPLE_ID: ${{ vars.APP_STORE_APPLE_ID }}
       VERSION: ${{ needs.prepare.outputs.version }}
-      # URL du backend injectée au build (cf. job Android). VIDE → jumeau démo.
       API_BASE_URL: ${{ secrets.API_BASE_URL }}
       MAPBOX_TOKEN: ${{ secrets.MAPBOX_TOKEN }}
-      # Télémétrie Signoz injectée au build via --dart-define (cf. job Android).
-      SIGNOZ_INGEST_URL: ${{ secrets.SIGNOZ_INGEST_URL }}
       SIGNOZ_INGESTION_KEY: ${{ secrets.SIGNOZ_INGESTION_KEY }}
-      SIGNOZ_ENV: "production"
 
     steps:
       - uses: actions/checkout@v4
@@ -241,7 +251,7 @@ jobs:
 
       - uses: subosito/flutter-action@v2
         with:
-          flutter-version: "3.41.7"
+          flutter-version: ${{ env.FLUTTER_VERSION }}
           channel: stable
           cache: true
 
@@ -322,19 +332,74 @@ jobs:
           if-no-files-found: error
 
   # ═══════════════════════════════════════════════════════════════════════
+  # BUILD WEB — Image Docker exportée en tar (aucune publication ici)
+  # ═══════════════════════════════════════════════════════════════════════
+
+  build-web:
+    name: Build Web (${{ needs.prepare.outputs.version }})
+    needs: prepare
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: docker/setup-buildx-action@v3
+
+      - name: Build de l'image (aucune publication)
+        # Exporte un tar au lieu de pousser : comme l'AAB ou l'IPA, l'image
+        # reste un artifact tant que le gate n'est pas vert — rien n'atteint
+        # Docker Hub avant `publish-web`. Corollaire : ce job n'a besoin
+        # d'aucun accès registry, donc il peut entrer dans le gate sans y
+        # importer de dépendance réseau.
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          # `runtime` explicite : la stage `build` embarque le SDK Flutter et
+          # pèse plusieurs Go, elle ne doit jamais être publiée.
+          target: runtime
+          outputs: type=docker,dest=/tmp/matribu-web.tar
+          tags: |
+            ${{ vars.DOCKERHUB_USERNAME }}/matribu-web:${{ needs.prepare.outputs.version }}
+            ${{ vars.DOCKERHUB_USERNAME }}/matribu-web:${{ github.sha }}
+          build-args: |
+            FLUTTER_VERSION=${{ env.FLUTTER_VERSION }}
+            BUILD_NAME=${{ needs.prepare.outputs.version }}
+            BUILD_NUMBER=${{ github.run_number }}
+            APP_VERSION=${{ needs.prepare.outputs.version }}+${{ github.run_number }}
+            API_BASE_URL=${{ secrets.API_BASE_URL }}
+            MAPBOX_TOKEN=${{ secrets.MAPBOX_TOKEN }}
+            SIGNOZ_INGEST_URL=${{ env.SIGNOZ_INGEST_URL }}
+            SIGNOZ_INGESTION_KEY=${{ secrets.SIGNOZ_INGESTION_KEY }}
+            SIGNOZ_ENV=${{ env.SIGNOZ_ENV }}
+            BUILD_VERSION=${{ needs.prepare.outputs.version }}
+            VCS_REF=${{ github.sha }}
+          # La compilation Flutter est le poste coûteux du build d'image.
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+      - name: Upload image artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: matribu-web-image
+          path: /tmp/matribu-web.tar
+          retention-days: 14
+          if-no-files-found: error
+
+  # ═══════════════════════════════════════════════════════════════════════
   # BUILD GATE — Sentinelle qui valide que les builds sont verts
   # ═══════════════════════════════════════════════════════════════════════
 
   build-gate:
     name: All builds passed
-    needs: [build-android, build-ios]
+    needs: [build-android, build-ios, build-web]
     runs-on: ubuntu-latest
     timeout-minutes: 1
     steps:
       - run: echo "✓ All platform builds succeeded — proceeding to store uploads"
 
   # ═══════════════════════════════════════════════════════════════════════
-  # PUBLISH — Upload store (déclenché après build-gate uniquement)
+  # PUBLISH — Upload store / registry (déclenché après build-gate uniquement)
   # ═══════════════════════════════════════════════════════════════════════
 
   publish-android:
@@ -416,14 +481,58 @@ jobs:
           #   - `--beta-group` ne sert qu'aux groupes externes ; l'API refuse
           #     d'y assigner un groupe interne.
           # Les testeurs internes (rôles App Store Connect) reçoivent
-          # automatiquement tout build une fois traité par Apple. On se contente
-          # donc d'uploader et de renseigner le « What to Test » (`--whats-new`),
-          # visible aussi côté interne.
+          # automatiquement tout build une fois traité par Apple.
           app-store-connect publish \
             --path "$IPA_PATH" \
             --locale fr-FR \
             --whats-new "$WHATS_NEW" \
             --max-find-build-wait 90
+
+  publish-web:
+    name: Publish Web to Docker Hub + VPS
+    # Mêmes contraintes que les publications store : rien ne sort avant que le
+    # gate soit vert. C'est ici, et seulement ici, que l'image devient publique.
+    needs: [prepare, build-gate]
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    env:
+      IMAGE: ${{ vars.DOCKERHUB_USERNAME }}/matribu-web
+      VERSION: ${{ needs.prepare.outputs.version }}
+
+    steps:
+      - name: Download image artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: matribu-web-image
+          path: /tmp
+
+      - name: Connexion à Docker Hub
+        uses: docker/login-action@v3
+        with:
+          username: ${{ vars.DOCKERHUB_USERNAME }}
+          password: ${{ secrets.DOCKERHUB_TOKEN }}
+
+      - name: Publier l'image
+        # L'image chargée est exactement celle qu'a produite `build-web` et qui
+        # a passé le gate — aucune recompilation, donc aucune divergence
+        # possible entre ce qui a été validé et ce qui est déployé.
+        run: |
+          docker load -i /tmp/matribu-web.tar
+          docker tag "$IMAGE:$VERSION" "$IMAGE:latest"
+          docker push "$IMAGE:$VERSION"
+          docker push "$IMAGE:${{ github.sha }}"
+          docker push "$IMAGE:latest"
+
+      - name: Déclenchement du pull docker-updater
+        env:
+          DEPLOY_URL: ${{ secrets.DEPLOY_URL }}
+          DEPLOY_TOKEN: ${{ secrets.DEPLOY_TOKEN }}
+          CONTAINER: ${{ vars.DEPLOY_CONTAINER_NAME || 'matribu-web' }}
+        run: |
+          curl -fsS --retry 2 --retry-delay 5 -X POST \
+            -F "token=${DEPLOY_TOKEN}" \
+            "${DEPLOY_URL%/}/container/${CONTAINER}/pull/latest"
 
   # ═══════════════════════════════════════════════════════════════════════
   # GITHUB RELEASE — AAB + APK + IPA attachés, après publishes verts
@@ -431,7 +540,7 @@ jobs:
 
   release:
     name: Create GitHub Release
-    needs: [prepare, publish-android, publish-ios]
+    needs: [prepare, publish-android, publish-ios, publish-web]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
@@ -443,7 +552,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Download all artifacts
+      - name: Download release artifacts
         uses: actions/download-artifact@v4
         with:
           path: artifacts/
