@@ -24,8 +24,12 @@ class LinkPill extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
       decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(999)),
+      // La pastille garde sa largeur naturelle ; si l'appelant la contraint
+      // (ligne étroite), le libellé s'abrège au lieu de déborder.
       child: Text(
         label,
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
         style: TextStyle(color: fg, fontSize: 12, fontWeight: FontWeight.w600),
       ),
     );
