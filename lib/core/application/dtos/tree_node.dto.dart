@@ -1,7 +1,7 @@
 import 'package:familydirectory/core/application/dtos/person.dto.dart';
 import 'package:familydirectory/core/domain/model/enums.dart';
 
-/// Nœud d'arbre ego-centré. Inclut les défunts (✝). `generation` est relative à
+/// Nœud d'arbre ego-centré. Inclut les défunts. `generation` est relative à
 /// l'ego (négatif = ascendants, 0 = ego/fratrie, positif = descendants).
 class TreeNodeDto {
   final PersonDto person;

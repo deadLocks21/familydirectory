@@ -31,7 +31,7 @@ void main() {
     expect(directory.any((p) => p.fullName == 'Robert Martin'), isFalse); // défunt
   });
 
-  test('arbre inclut les défunts (✝) avec une génération ascendante', () async {
+  test('arbre inclut les défunts avec une génération ascendante', () async {
     final view = await service.loadView(mode: AdminMode.normal);
     final nodes = service.treeNodes(view);
     final robert = nodes.firstWhere((n) => n.person.fullName == 'Robert Martin');

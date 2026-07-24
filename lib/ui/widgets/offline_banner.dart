@@ -10,7 +10,7 @@ class OfflineBanner extends StatelessWidget {
     final colors = context.appColors;
     return Container(
       width: double.infinity,
-      color: colors.deceased.withValues(alpha: 0.18),
+      color: colors.textMuted.withValues(alpha: 0.18),
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
       child: Row(
         mainAxisAlignment: MainAxisAlignment.center,

@@ -1,6 +1,5 @@
 import 'dart:math';
 
-import 'package:familydirectory/core/application/dtos/person.dto.dart';
 import 'package:familydirectory/core/application/dtos/tree_node.dto.dart';
 import 'package:familydirectory/core/domain/model/enums.dart';
 import 'package:familydirectory/infrastructure/api/providers/data.providers.dart';
@@ -12,9 +11,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
-/// Arbre généalogique ego-centré (BRIEF §5.5). Seul écran qui montre les défunts
-/// (✝). Vraie disposition d'arbre : couples reliés, enfants centrés sous leurs
-/// parents, pan/zoom. La géométrie est calculée par [TreeLayout].
+/// Arbre généalogique ego-centré (BRIEF §5.5). Seul écran qui montre les
+/// défunts (§11.5). Vraie disposition d'arbre : couples reliés, enfants centrés
+/// sous leurs parents, pan/zoom. La géométrie est calculée par [TreeLayout].
 class TreePage extends ConsumerWidget {
   const TreePage({super.key});
 
@@ -143,8 +142,10 @@ class _TreeCanvasState extends State<TreeCanvas> {
   }
 }
 
-/// Carte d'une personne dans l'arbre : bande de catégorie, avatar, prénom, et
-/// soit la relation à l'ego (vivants), soit les dates (défunts).
+/// Carte d'une personne dans l'arbre : bande de catégorie, avatar, prénom et
+/// relation à l'ego. Les défunts ont exactement la même carte — ni grisée, ni
+/// marquée d'un symbole, ni datée (les dates sont sur la fiche, où on va
+/// délibérément). Seuls l'avatar taupe et la bande adoucie les signalent.
 class _PersonCard extends StatelessWidget {
   final TreeNodeDto node;
   final VoidCallback onTap;
@@ -155,12 +156,10 @@ class _PersonCard extends StatelessWidget {
     final colors = context.appColors;
     final p = node.person;
     final isEgo = p.isSelf;
-    final accent = _categoryColor(colors, p.category, p.isDeceased);
+    final accent = _categoryColor(colors, p.category);
 
     return Material(
-      color: p.isDeceased
-          ? colors.surfaceAlt
-          : (isEgo ? colors.accentSoft : colors.surface),
+      color: isEgo ? colors.accentSoft : colors.surface,
       elevation: 1.5,
       shadowColor: Colors.black.withValues(alpha: 0.18),
       borderRadius: BorderRadius.circular(16),
@@ -180,7 +179,13 @@ class _PersonCard extends StatelessWidget {
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Container(width: 5, color: accent),
+                // La bande garde la couleur du lien même pour un défunt : la
+                // parenté ne s'éteint pas. Juste adoucie, comme une photo qui
+                // a passé.
+                Container(
+                  width: 5,
+                  color: p.isDeceased ? accent.withValues(alpha: 0.55) : accent,
+                ),
                 const SizedBox(width: 9),
                 Center(child: PersonAvatar(person: p, radius: 16)),
                 const SizedBox(width: 9),
@@ -190,18 +195,18 @@ class _PersonCard extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        p.isDeceased ? '✝ ${p.firstName}' : p.firstName,
+                        p.firstName,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: TextStyle(
-                          color: p.isDeceased ? colors.deceased : colors.textPrimary,
+                          color: colors.textPrimary,
                           fontWeight: FontWeight.w700,
                           fontSize: 14.5,
                         ),
                       ),
                       const SizedBox(height: 1),
                       Text(
-                        _subtitle(p),
+                        p.relationLabel,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: TextStyle(color: colors.textMuted, fontSize: 11.5),
@@ -218,19 +223,9 @@ class _PersonCard extends StatelessWidget {
     );
   }
 
-  static String _subtitle(PersonDto p) {
-    if (p.isDeceased) {
-      final birth = p.birthDate?.year;
-      final death = p.deathYear;
-      if (birth != null && death != null) return '$birth – $death';
-      if (death != null) return '✝ $death';
-    }
-    return p.relationLabel;
-  }
 }
 
-Color _categoryColor(AppColors c, LinkCategory category, bool deceased) {
-  if (deceased) return c.deceased;
+Color _categoryColor(AppColors c, LinkCategory category) {
   return switch (category) {
     LinkCategory.self => c.accent,
     LinkCategory.parent || LinkCategory.child => c.terracotta,

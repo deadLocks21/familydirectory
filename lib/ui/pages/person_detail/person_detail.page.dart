@@ -50,7 +50,7 @@ class PersonDetailPage extends ConsumerWidget {
               const SizedBox(height: 16),
               Center(
                 child: Text(
-                  person.isDeceased ? '✝ ${person.fullName}' : person.fullName,
+                  person.fullName,
                   style: Theme.of(context).textTheme.headlineSmall,
                 ),
               ),
@@ -59,17 +59,26 @@ class PersonDetailPage extends ConsumerWidget {
                   child: Text('née ${person.maidenName}', style: TextStyle(color: colors.textMuted)),
                 ),
               const SizedBox(height: 10),
+              // La pastille de lien garde sa couleur de catégorie, même pour un
+              // défunt : on reste sa petite-fille, son frère.
               Center(child: LinkPill(label: person.relationLabel, category: person.category)),
+              if (person.isDeceased) ...[
+                const SizedBox(height: 10),
+                Center(child: _MemorialLine(person: person)),
+              ],
               const SizedBox(height: 24),
-              if (person.birthDate != null && !person.isDeceased)
+              if (person.birthDate != null)
                 _InfoTile(
-                  icon: Icons.cake_outlined,
-                  label: person.age != null
-                      ? '${_formatDate(person.birthDate!)} · ${person.age} ans'
-                      : _formatDate(person.birthDate!),
+                  // Pas de gâteau d'anniversaire sur la fiche d'un défunt.
+                  icon: person.isDeceased
+                      ? Icons.event_outlined
+                      : Icons.cake_outlined,
+                  // Pas d'âge pour un défunt : `age` compte jusqu'à aujourd'hui
+                  // (faux), et l'âge au décès est inutilement dur à lire.
+                  label: person.isDeceased || person.age == null
+                      ? _formatDate(person.birthDate!)
+                      : '${_formatDate(person.birthDate!)} · ${person.age} ans',
                 ),
-              if (person.isDeceased && person.deathYear != null)
-                _InfoTile(icon: Icons.local_florist_outlined, label: 'Décédé·e en ${person.deathYear}'),
               if (person.phoneNumber != null)
                 _InfoTile(icon: Icons.phone_outlined, label: person.phoneNumber!),
               if (household != null)
@@ -92,6 +101,33 @@ class PersonDetailPage extends ConsumerWidget {
     );
   }
 
+}
+
+/// Mention de mémoire : une ligne calme sous la pastille de lien, à la place de
+/// l'ancien « ✝ » collé au nom et du « Décédé·e en … » d'état civil.
+class _MemorialLine extends StatelessWidget {
+  final PersonDto person;
+  const _MemorialLine({required this.person});
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.appColors;
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
+      decoration: BoxDecoration(
+        color: colors.deceasedSoft,
+        borderRadius: BorderRadius.circular(999),
+      ),
+      child: Text(
+        person.lifeSpan == null ? 'En mémoire' : 'En mémoire · ${person.lifeSpan}',
+        style: TextStyle(
+          color: colors.onDeceasedSoft,
+          fontSize: 12,
+          fontWeight: FontWeight.w500,
+        ),
+      ),
+    );
+  }
 }
 
 String _formatDate(DateTime d) =>

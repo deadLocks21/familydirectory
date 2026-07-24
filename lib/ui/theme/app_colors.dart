@@ -8,7 +8,7 @@
 //        corps/interface = Inter (sans humaniste, lisible). Via google_fonts.
 //
 // Pastilles de lien (cf. BRIEF §11) : parent → terracotta, fratrie → sauge,
-// famille étendue → beige. Défunt → gris ardoise.
+// famille étendue → beige. Défunt → taupe chaud (jamais un gris froid).
 
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
@@ -54,8 +54,14 @@ abstract final class TribuPalette {
   static const beigeDark = Color(0xFF3A3326); // fond pastille (sombre)
   static const beigeOnDark = Color(0xFFCDBF9F); // texte pastille (sombre)
 
-  // Défunt — neutre désaturé (mention ✝ dans l'arbre)
-  static const slateGray = Color(0xFF9AA0A6);
+  // Mémoire — taupe chaud (défunts). Volontairement PAS un gris froid : on veut
+  // une photo qui a passé, pas un élément désactivé.
+  static const taupe = Color(0xFF8E8375); // marque discrète (clair)
+  static const taupeSoft = Color(0xFFECE7DF); // fond doux (clair)
+  static const taupeInk = Color(0xFF6E6559); // texte sur fond doux (clair)
+  static const taupeBright = Color(0xFFA79B8B); // marque discrète (sombre)
+  static const taupeSoftDark = Color(0xFF332E28); // fond doux (sombre)
+  static const taupeOnDark = Color(0xFFBFB3A2); // texte sur fond doux (sombre)
 }
 
 /// Tokens sémantiques exposés à l'UI via `context.appColors`.
@@ -77,6 +83,8 @@ class AppColors extends ThemeExtension<AppColors> {
     required this.extendedBg,
     required this.onExtended,
     required this.deceased,
+    required this.deceasedSoft,
+    required this.onDeceasedSoft,
   });
 
   final Color background;
@@ -93,7 +101,9 @@ class AppColors extends ThemeExtension<AppColors> {
   final Color onTerracotta;
   final Color extendedBg; // pastille « famille étendue » (beige)
   final Color onExtended;
-  final Color deceased; // nœuds défunts dans l'arbre
+  final Color deceased; // marque discrète des défunts (dates, mention)
+  final Color deceasedSoft; // fond doux (avatar, chip « en mémoire »)
+  final Color onDeceasedSoft; // texte/initiales sur ce fond doux
 
   static const AppColors light = AppColors(
     background: TribuPalette.cream,
@@ -110,7 +120,9 @@ class AppColors extends ThemeExtension<AppColors> {
     onTerracotta: TribuPalette.white,
     extendedBg: TribuPalette.beige,
     onExtended: TribuPalette.beigeInk,
-    deceased: TribuPalette.slateGray,
+    deceased: TribuPalette.taupe,
+    deceasedSoft: TribuPalette.taupeSoft,
+    onDeceasedSoft: TribuPalette.taupeInk,
   );
 
   static const AppColors dark = AppColors(
@@ -128,7 +140,9 @@ class AppColors extends ThemeExtension<AppColors> {
     onTerracotta: TribuPalette.onTerracottaDark,
     extendedBg: TribuPalette.beigeDark,
     onExtended: TribuPalette.beigeOnDark,
-    deceased: TribuPalette.slateGray,
+    deceased: TribuPalette.taupeBright,
+    deceasedSoft: TribuPalette.taupeSoftDark,
+    onDeceasedSoft: TribuPalette.taupeOnDark,
   );
 
   @override
@@ -148,6 +162,8 @@ class AppColors extends ThemeExtension<AppColors> {
     Color? extendedBg,
     Color? onExtended,
     Color? deceased,
+    Color? deceasedSoft,
+    Color? onDeceasedSoft,
   }) {
     return AppColors(
       background: background ?? this.background,
@@ -165,6 +181,8 @@ class AppColors extends ThemeExtension<AppColors> {
       extendedBg: extendedBg ?? this.extendedBg,
       onExtended: onExtended ?? this.onExtended,
       deceased: deceased ?? this.deceased,
+      deceasedSoft: deceasedSoft ?? this.deceasedSoft,
+      onDeceasedSoft: onDeceasedSoft ?? this.onDeceasedSoft,
     );
   }
 
@@ -187,6 +205,8 @@ class AppColors extends ThemeExtension<AppColors> {
       extendedBg: Color.lerp(extendedBg, other.extendedBg, t)!,
       onExtended: Color.lerp(onExtended, other.onExtended, t)!,
       deceased: Color.lerp(deceased, other.deceased, t)!,
+      deceasedSoft: Color.lerp(deceasedSoft, other.deceasedSoft, t)!,
+      onDeceasedSoft: Color.lerp(onDeceasedSoft, other.onDeceasedSoft, t)!,
     );
   }
 }

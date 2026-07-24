@@ -10,7 +10,11 @@ class PersonAvatar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = context.appColors;
-    final bg = person.isDeceased ? colors.deceased : colors.accent;
+    // Défunt : fond taupe doux plutôt qu'un aplat gris. On veut un portrait
+    // qui a passé, pas une pastille éteinte.
+    final (bg, fg) = person.isDeceased
+        ? (colors.deceasedSoft, colors.onDeceasedSoft)
+        : (colors.accent, colors.onAccent);
     if (person.photoUrl != null && person.photoUrl!.isNotEmpty) {
       return CircleAvatar(radius: radius, backgroundImage: NetworkImage(person.photoUrl!));
     }
@@ -20,7 +24,7 @@ class PersonAvatar extends StatelessWidget {
       child: Text(
         person.initials,
         style: TextStyle(
-          color: colors.onAccent,
+          color: fg,
           fontWeight: FontWeight.w700,
           fontSize: radius * 0.7,
         ),

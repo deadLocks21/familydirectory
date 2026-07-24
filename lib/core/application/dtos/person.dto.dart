@@ -52,6 +52,15 @@ class PersonDto {
     return (f + l).toUpperCase();
   }
 
+  /// Dates de vie d'un défunt, en clair et sans symbole ; `null` si on n'a
+  /// aucune année. Volontairement sobre : pas de croix, pas d'âge au décès
+  /// (brutal quand la personne est partie jeune) — juste les années.
+  String? get lifeSpan {
+    if (deathYear == null) return null;
+    final birth = birthDate?.year;
+    return birth != null ? '$birth – $deathYear' : 'jusqu’en $deathYear';
+  }
+
   int? get age {
     if (birthDate == null) return null;
     final now = DateTime.now();

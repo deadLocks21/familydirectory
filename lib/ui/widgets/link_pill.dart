@@ -19,7 +19,7 @@ class LinkPill extends StatelessWidget {
       LinkCategory.parent || LinkCategory.child => (colors.terracotta, colors.onTerracotta),
       LinkCategory.sibling || LinkCategory.spouse => (colors.accentSoft, colors.onAccentSoft),
       LinkCategory.extended => (colors.extendedBg, colors.onExtended),
-      null => (colors.deceased.withValues(alpha: 0.25), colors.deceased),
+      null => (colors.deceasedSoft, colors.onDeceasedSoft),
     };
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
