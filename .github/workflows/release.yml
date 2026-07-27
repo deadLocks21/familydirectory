@@ -350,6 +350,11 @@ jobs:
         # d'aucun accès registry, donc il peut entrer dans le gate sans y
         # importer de dépendance réseau.
         uses: docker/build-push-action@v6
+        env:
+          # N'upload pas le « build record » Docker : il crée un artefact parasite
+          # `*.dockerbuild` que le job `release` (download-all) tenterait de
+          # récupérer, et dont l'échec ferait planter la Release.
+          DOCKER_BUILD_RECORD_UPLOAD: "false"
         with:
           context: .
           # `runtime` explicite : la stage `build` embarque le SDK Flutter et
@@ -553,6 +558,9 @@ jobs:
         uses: actions/download-artifact@v4
         with:
           path: artifacts/
+          # Ne récupère que NOS artefacts (AAB/APK/IPA + image web), jamais un
+          # éventuel artefact tiers comme `*.dockerbuild`.
+          pattern: matribu-*
 
       - name: Create GitHub Release
         run: |
