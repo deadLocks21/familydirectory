@@ -24,6 +24,12 @@
 	<string>????</string>
 	<key>CFBundleVersion</key>
 	<string>$(FLUTTER_BUILD_NUMBER)</string>
+	<!-- Export Compliance : l'app n'utilise que du chiffrement exempté (HTTPS/TLS
+	     standard). Répond « non » automatiquement à la question de conformité au
+	     chiffrement → le build n'est plus bloqué en « Missing Compliance » et part
+	     directement aux testeurs, sans clic manuel dans App Store Connect. -->
+	<key>ITSAppUsesNonExemptEncryption</key>
+	<false/>
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
 	<key>UIApplicationSceneManifest</key>
