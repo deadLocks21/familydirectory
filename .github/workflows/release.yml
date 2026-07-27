@@ -3,7 +3,7 @@
 # Le tag est poussé par la CI GitLab (semantic-release, cf. .gitlab-ci.yml) puis
 # mirroré vers GitHub, ce qui déclenche ce workflow.
 #
-# Pipeline "fail-fast au build, atomique à la publish/release" :
+# Pipeline "fail-fast au build ; la Release GitHub est le point de bascule" :
 #
 #   1) prepare         Calcule la version (depuis le tag ou pubspec.yaml).
 #   2) build-android   AAB + APK universel signés (artifacts, pas encore publiés).
@@ -11,12 +11,16 @@
 #      build-web       Image Docker nginx + bundle Flutter web, exportée en tar
 #                      (artifact). Rien n'est poussé sur Docker Hub ici.
 #   3) build-gate      Sentinelle : vérifie que les builds sont verts.
-#   4) publish-android Upload sur le Play Store, piste "internal".
+#   4) release         Crée la GitHub Release (AAB + APK + IPA) DÈS le gate vert,
+#                      AVANT toute publication store. La Release archive donc les
+#                      binaires même si une publication échoue ensuite.
+#   5) publish-android Upload sur le Play Store, piste "internal".
 #      publish-ios     Upload sur TestFlight (les testeurs internes reçoivent
 #                      le build automatiquement).
 #      publish-web     Charge l'artifact, pousse :X.Y.Z / :sha / :latest sur
 #                      Docker Hub, puis déclenche docker-updater.
-#   5) release         Crée la GitHub Release avec l'AAB + l'APK + l'IPA.
+#   Une publication store qui échoue se relance seule (re-run du job) sans
+#   toucher à la Release déjà créée.
 #
 # CIBLES : Android + iOS + Web. Pas de desktop (macOS/Windows/Linux).
 # CANAL WEB : self-hosted, image Docker publique → docker-updater. Buildé ici,
@@ -392,12 +396,12 @@ jobs:
       - run: echo "✓ All platform builds succeeded — proceeding to store uploads"
 
   # ═══════════════════════════════════════════════════════════════════════
-  # PUBLISH — Upload store / registry (déclenché après build-gate uniquement)
+  # PUBLISH — Upload store / registry (après la Release GitHub : needs [prepare, release])
   # ═══════════════════════════════════════════════════════════════════════
 
   publish-android:
     name: Publish Android to Play Store
-    needs: [prepare, build-gate]
+    needs: [prepare, release]
     runs-on: ubuntu-latest
     timeout-minutes: 20
 
@@ -433,7 +437,7 @@ jobs:
 
   publish-ios:
     name: Publish iOS to TestFlight
-    needs: [prepare, build-gate]
+    needs: [prepare, release]
     runs-on: macos-15
     timeout-minutes: 120
 
@@ -485,7 +489,7 @@ jobs:
     name: Publish Web to Docker Hub + VPS
     # Mêmes contraintes que les publications store : rien ne sort avant que le
     # gate soit vert. C'est ici, et seulement ici, que l'image devient publique.
-    needs: [prepare, build-gate]
+    needs: [prepare, release]
     runs-on: ubuntu-latest
     timeout-minutes: 15
 
@@ -528,12 +532,12 @@ jobs:
             "${DEPLOY_URL%/}/container/${CONTAINER}/pull/latest"
 
   # ═══════════════════════════════════════════════════════════════════════
-  # GITHUB RELEASE — AAB + APK + IPA attachés, après publishes verts
+  # GITHUB RELEASE — AAB + APK + IPA attachés, dès le gate vert (AVANT les publish)
   # ═══════════════════════════════════════════════════════════════════════
 
   release:
     name: Create GitHub Release
-    needs: [prepare, publish-android, publish-ios, publish-web]
+    needs: [prepare, build-gate]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
