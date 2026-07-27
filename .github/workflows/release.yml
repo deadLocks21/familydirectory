@@ -558,9 +558,10 @@ jobs:
         uses: actions/download-artifact@v4
         with:
           path: artifacts/
-          # Ne récupère que NOS artefacts (AAB/APK/IPA + image web), jamais un
-          # éventuel artefact tiers comme `*.dockerbuild`.
-          pattern: matribu-*
+          # La Release n'attache que les binaires mobiles : on ne télécharge donc
+          # QUE matribu-android + matribu-ios. Exclut l'image web (inutile ici) et
+          # tout artefact tiers comme `*.dockerbuild`. (minimatch → braces OK.)
+          pattern: matribu-{android,ios}
 
       - name: Create GitHub Release
         run: |
