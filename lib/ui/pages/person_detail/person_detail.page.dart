@@ -1,7 +1,7 @@
 import 'package:familydirectory/core/application/dtos/person.dto.dart';
 import 'package:familydirectory/infrastructure/api/providers/data.providers.dart';
 import 'package:familydirectory/infrastructure/connectivity/providers/connectivity.providers.dart';
-import 'package:familydirectory/ui/pages/person_edit/person_edit_sheet.dart';
+import 'package:familydirectory/ui/pages/life_events/life_events_sheet.dart';
 import 'package:familydirectory/ui/theme/app_colors.dart';
 import 'package:familydirectory/ui/widgets/link_pill.dart';
 import 'package:familydirectory/ui/widgets/person_avatar.dart';
@@ -23,12 +23,17 @@ class PersonDetailPage extends ConsumerWidget {
       appBar: AppBar(
         title: const Text('Fiche'),
         actions: [
-          if (editable != null && editable.canEdit)
+          if (editable != null && editable.canEdit && viewAsync.value != null)
             IconButton(
-              tooltip: 'Modifier la fiche',
+              tooltip: 'Mettre à jour',
               icon: const Icon(Icons.settings_outlined),
               onPressed: online
-                  ? () => showPersonEditSheet(context, ref, existing: editable)
+                  ? () => showLifeEventsSheet(
+                      context,
+                      ref,
+                      person: editable,
+                      view: viewAsync.value!,
+                    )
                   : null,
             ),
         ],

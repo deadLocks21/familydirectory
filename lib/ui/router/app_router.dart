@@ -1,5 +1,6 @@
 import 'package:familydirectory/core/application/dtos/session_state.dart';
 import 'package:familydirectory/infrastructure/auth/providers/auth.providers.dart';
+import 'package:familydirectory/ui/pages/admin/admin.page.dart';
 import 'package:familydirectory/ui/pages/auth/claim.page.dart';
 import 'package:familydirectory/ui/pages/auth/otp.page.dart';
 import 'package:familydirectory/ui/pages/auth/phone_entry.page.dart';
@@ -26,6 +27,7 @@ abstract final class AppRoutes {
   static const birthdays = '/birthdays';
   static const settings = '/settings';
   static const deleteAccount = '/settings/delete-account';
+  static const admin = '/settings/admin';
   static String person(String id) => '/person/$id';
   static String household(String id) => '/household/$id';
 }
@@ -76,6 +78,7 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         path: AppRoutes.deleteAccount,
         builder: (_, _) => const DeleteAccountPage(),
       ),
+      GoRoute(path: AppRoutes.admin, builder: (_, _) => const AdminPage()),
       GoRoute(
         path: '/person/:id',
         builder: (_, state) => PersonDetailPage(personId: state.pathParameters['id']!),

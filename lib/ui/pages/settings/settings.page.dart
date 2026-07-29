@@ -5,7 +5,7 @@ import 'package:familydirectory/infrastructure/api/providers/data.providers.dart
 import 'package:familydirectory/infrastructure/auth/providers/auth.providers.dart';
 import 'package:familydirectory/infrastructure/connectivity/providers/connectivity.providers.dart';
 import 'package:familydirectory/infrastructure/providers/app.providers.dart';
-import 'package:familydirectory/ui/pages/household_edit/household_edit_sheet.dart';
+import 'package:familydirectory/ui/pages/life_events/life_events_sheet.dart';
 import 'package:familydirectory/ui/router/app_router.dart';
 import 'package:familydirectory/ui/theme/app_colors.dart';
 import 'package:flutter/material.dart';
@@ -26,9 +26,12 @@ class SettingsPage extends ConsumerWidget {
     };
     final mode = ref.watch(adminModeControllerProvider);
     final isSuperAdmin = me?.role == Role.superAdmin;
+    final isAdmin = isSuperAdmin || me?.role == Role.admin;
     final online = ref.watch(connectivityStatusProvider).value ?? true;
-    // Mon foyer (pour éditer mon adresse), depuis la vue égocentrée.
+    // Ma fiche et mon foyer, depuis la vue égocentrée : les gestes de vie
+    // courante s'appliquent à la personne, pas au `SelfPerson` d'auth.
     final view = ref.watch(egocentricViewProvider).value;
+    final mySelf = view?.persons.where((p) => p.isSelf).firstOrNull;
     final myHousehold = (me?.householdId != null && view != null)
         ? view.householdById(me!.householdId)
         : null;
@@ -59,7 +62,10 @@ class SettingsPage extends ConsumerWidget {
             ),
             const SizedBox(height: 16),
           ],
-          if (myHousehold != null) ...[
+          // Point d'entrée des gestes de la vie courante sur sa propre fiche :
+          // déménagement, naissance, couple, coordonnées. Le sous-titre montre
+          // l'adresse actuelle, qui est l'information qu'on vient vérifier.
+          if (mySelf != null) ...[
             Card(
               color: colors.surface,
               shape: RoundedRectangleBorder(
@@ -68,16 +74,42 @@ class SettingsPage extends ConsumerWidget {
               ),
               child: ListTile(
                 leading: Icon(Icons.home_outlined, color: colors.accent),
-                title: const Text('Mon adresse'),
+                title: const Text('Ma situation'),
                 subtitle: Text(
-                  myHousehold.hasExactAddress ? myHousehold.oneLineAddress : myHousehold.city,
+                  myHousehold == null
+                      ? 'Déménagement, naissance, couple…'
+                      : (myHousehold.hasExactAddress
+                            ? myHousehold.oneLineAddress
+                            : myHousehold.city),
                   style: TextStyle(color: colors.textMuted),
                 ),
-                trailing: const Icon(Icons.settings_outlined),
+                trailing: const Icon(Icons.chevron_right),
                 enabled: online,
-                onTap: online
-                    ? () => showHouseholdEditSheet(context, ref, household: myHousehold)
+                onTap: online && view != null
+                    ? () => showLifeEventsSheet(context, ref, person: mySelf, view: view)
                     : null,
+              ),
+            ),
+            const SizedBox(height: 16),
+          ],
+          // La console de maintenance : doublons, transfert, rôles, liens
+          // arbitraires. Invisible pour un membre, qui n'a rien à y faire.
+          if (isAdmin) ...[
+            Card(
+              color: colors.surface,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(18),
+                side: BorderSide(color: colors.outline),
+              ),
+              child: ListTile(
+                leading: Icon(Icons.admin_panel_settings_outlined, color: colors.accent),
+                title: const Text('Administration'),
+                subtitle: Text(
+                  'Annuaire complet, doublons, liens, rôles',
+                  style: TextStyle(color: colors.textMuted),
+                ),
+                trailing: const Icon(Icons.chevron_right),
+                onTap: () => context.push(AppRoutes.admin),
               ),
             ),
             const SizedBox(height: 16),

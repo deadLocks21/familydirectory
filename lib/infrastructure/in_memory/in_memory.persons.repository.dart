@@ -18,4 +18,12 @@ class InMemoryPersonsRepository implements PersonsRepository {
   @override
   Future<SelfPerson> updatePerson(String id, PersonPatch patch, {required AdminMode mode}) async =>
       _backend.updatePerson(id, patch);
+
+  @override
+  Future<SelfPerson> createPerson(NewPerson draft, {required AdminMode mode}) async =>
+      _backend.createPerson(draft);
+
+  @override
+  Future<void> deletePerson(String id, {required AdminMode mode}) async =>
+      _backend.deletePerson(id);
 }

@@ -48,4 +48,27 @@ class DioPersonsRepository implements PersonsRepository {
       throw mapApiError(e);
     }
   }
+
+  @override
+  Future<SelfPerson> createPerson(NewPerson draft, {required AdminMode mode}) async {
+    try {
+      final res = await _dio.post<Map<String, dynamic>>(
+        '/persons',
+        queryParameters: _modeQuery(mode),
+        data: draft.toJson(),
+      );
+      return SelfPerson.fromJson(res.data!);
+    } on DioException catch (e) {
+      throw mapApiError(e);
+    }
+  }
+
+  @override
+  Future<void> deletePerson(String id, {required AdminMode mode}) async {
+    try {
+      await _dio.delete<void>('/persons/$id', queryParameters: _modeQuery(mode));
+    } on DioException catch (e) {
+      throw mapApiError(e);
+    }
+  }
 }

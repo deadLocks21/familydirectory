@@ -146,6 +146,48 @@ final class LinksRepositoryProvider
 
 String _$linksRepositoryHash() => r'40fa0a1075b6959c0b43f4ca42e66cb1c3160695';
 
+@ProviderFor(adminRepository)
+final adminRepositoryProvider = AdminRepositoryProvider._();
+
+final class AdminRepositoryProvider
+    extends
+        $FunctionalProvider<AdminRepository, AdminRepository, AdminRepository>
+    with $Provider<AdminRepository> {
+  AdminRepositoryProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'adminRepositoryProvider',
+        isAutoDispose: true,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$adminRepositoryHash();
+
+  @$internal
+  @override
+  $ProviderElement<AdminRepository> $createElement($ProviderPointer pointer) =>
+      $ProviderElement(pointer);
+
+  @override
+  AdminRepository create(Ref ref) {
+    return adminRepository(ref);
+  }
+
+  /// {@macro riverpod.override_with_value}
+  Override overrideWithValue(AdminRepository value) {
+    return $ProviderOverride(
+      origin: this,
+      providerOverride: $SyncValueProvider<AdminRepository>(value),
+    );
+  }
+}
+
+String _$adminRepositoryHash() => r'e908e5a9135c5ca03694cbbfea4ed1b4d0b556fc';
+
 @ProviderFor(calendarRepository)
 final calendarRepositoryProvider = CalendarRepositoryProvider._();
 
@@ -332,6 +374,147 @@ final class HouseholdServiceProvider
 }
 
 String _$householdServiceHash() => r'd2d55348ab49568b715c36b3a4c3530b1570f4f4';
+
+/// Les gestes de la vie courante (naissance, déménagement, union, décès).
+
+@ProviderFor(lifeEventService)
+final lifeEventServiceProvider = LifeEventServiceProvider._();
+
+/// Les gestes de la vie courante (naissance, déménagement, union, décès).
+
+final class LifeEventServiceProvider
+    extends
+        $FunctionalProvider<
+          LifeEventService,
+          LifeEventService,
+          LifeEventService
+        >
+    with $Provider<LifeEventService> {
+  /// Les gestes de la vie courante (naissance, déménagement, union, décès).
+  LifeEventServiceProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'lifeEventServiceProvider',
+        isAutoDispose: true,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$lifeEventServiceHash();
+
+  @$internal
+  @override
+  $ProviderElement<LifeEventService> $createElement($ProviderPointer pointer) =>
+      $ProviderElement(pointer);
+
+  @override
+  LifeEventService create(Ref ref) {
+    return lifeEventService(ref);
+  }
+
+  /// {@macro riverpod.override_with_value}
+  Override overrideWithValue(LifeEventService value) {
+    return $ProviderOverride(
+      origin: this,
+      providerOverride: $SyncValueProvider<LifeEventService>(value),
+    );
+  }
+}
+
+String _$lifeEventServiceHash() => r'8709f186d335676c63f32abf64507723fc86340b';
+
+/// La console de maintenance (doublons, transfert, rôles, liens arbitraires).
+
+@ProviderFor(adminService)
+final adminServiceProvider = AdminServiceProvider._();
+
+/// La console de maintenance (doublons, transfert, rôles, liens arbitraires).
+
+final class AdminServiceProvider
+    extends $FunctionalProvider<AdminService, AdminService, AdminService>
+    with $Provider<AdminService> {
+  /// La console de maintenance (doublons, transfert, rôles, liens arbitraires).
+  AdminServiceProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'adminServiceProvider',
+        isAutoDispose: true,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$adminServiceHash();
+
+  @$internal
+  @override
+  $ProviderElement<AdminService> $createElement($ProviderPointer pointer) =>
+      $ProviderElement(pointer);
+
+  @override
+  AdminService create(Ref ref) {
+    return adminService(ref);
+  }
+
+  /// {@macro riverpod.override_with_value}
+  Override overrideWithValue(AdminService value) {
+    return $ProviderOverride(
+      origin: this,
+      providerOverride: $SyncValueProvider<AdminService>(value),
+    );
+  }
+}
+
+String _$adminServiceHash() => r'511b9ca36a341247fcc1e10670d8e1eaf7b08a63';
+
+/// Liste à plat des fiches administrables. Se recharge avec le mode admin.
+
+@ProviderFor(adminPersons)
+final adminPersonsProvider = AdminPersonsProvider._();
+
+/// Liste à plat des fiches administrables. Se recharge avec le mode admin.
+
+final class AdminPersonsProvider
+    extends
+        $FunctionalProvider<
+          AsyncValue<List<SelfPerson>>,
+          List<SelfPerson>,
+          FutureOr<List<SelfPerson>>
+        >
+    with $FutureModifier<List<SelfPerson>>, $FutureProvider<List<SelfPerson>> {
+  /// Liste à plat des fiches administrables. Se recharge avec le mode admin.
+  AdminPersonsProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'adminPersonsProvider',
+        isAutoDispose: true,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$adminPersonsHash();
+
+  @$internal
+  @override
+  $FutureProviderElement<List<SelfPerson>> $createElement(
+    $ProviderPointer pointer,
+  ) => $FutureProviderElement(pointer);
+
+  @override
+  FutureOr<List<SelfPerson>> create(Ref ref) {
+    return adminPersons(ref);
+  }
+}
+
+String _$adminPersonsHash() => r'b994511556e200c6299a13ea7827337eb55b15cd';
 
 @ProviderFor(calendarService)
 final calendarServiceProvider = CalendarServiceProvider._();

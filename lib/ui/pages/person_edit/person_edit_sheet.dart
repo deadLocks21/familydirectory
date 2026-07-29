@@ -6,6 +6,7 @@ import 'package:familydirectory/infrastructure/geocoding/mapbox_geocoding.servic
 import 'package:familydirectory/infrastructure/providers/app.providers.dart';
 import 'package:familydirectory/ui/theme/app_colors.dart';
 import 'package:familydirectory/ui/widgets/address_autocomplete_field.dart';
+import 'package:familydirectory/ui/widgets/date_field.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -163,7 +164,7 @@ class _PersonEditSheetState extends ConsumerState<_PersonEditSheet> {
             onChanged: (g) => setState(() => _gender = g ?? Gender.unknown),
           ),
           const SizedBox(height: 12),
-          _DateField(
+          DateField(
             label: 'Date de naissance',
             value: _birthDate,
             onChanged: (d) => setState(() => _birthDate = d),
@@ -210,36 +211,6 @@ class _PersonEditSheetState extends ConsumerState<_PersonEditSheet> {
             ),
           ),
         ],
-      ),
-    );
-  }
-}
-
-class _DateField extends StatelessWidget {
-  final String label;
-  final DateTime? value;
-  final ValueChanged<DateTime?> onChanged;
-  const _DateField({required this.label, required this.value, required this.onChanged});
-
-  @override
-  Widget build(BuildContext context) {
-    return InkWell(
-      onTap: () async {
-        final picked = await showDatePicker(
-          context: context,
-          initialDate: value ?? DateTime(2000),
-          firstDate: DateTime(1900),
-          lastDate: DateTime.now(),
-        );
-        if (picked != null) onChanged(picked);
-      },
-      child: InputDecorator(
-        decoration: InputDecoration(label: Text(label), border: const OutlineInputBorder()),
-        child: Text(
-          value == null
-              ? 'Choisir une date'
-              : '${value!.day.toString().padLeft(2, '0')}/${value!.month.toString().padLeft(2, '0')}/${value!.year}',
-        ),
       ),
     );
   }

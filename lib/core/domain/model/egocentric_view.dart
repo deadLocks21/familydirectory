@@ -1,3 +1,4 @@
+import 'package:familydirectory/core/domain/model/enums.dart';
 import 'package:familydirectory/core/domain/model/household.dart';
 import 'package:familydirectory/core/domain/model/links.dart';
 import 'package:familydirectory/core/domain/model/person.dart';
@@ -49,6 +50,105 @@ class EgocentricView {
     'households': households.map((h) => h.toJson()).toList(),
     'parent_child': parentChild.map((l) => l.toJson()).toList(),
     'unions': unions.map((u) => u.toJson()).toList(),
+  };
+}
+
+/// Rattachement d'une personne créée au graphe existant (BRIEF §6.2).
+class PersonLinkDraft {
+  final String anchorId;
+  final LinkType type;
+  final String? parentKind;
+  final UnionStatus? unionStatus;
+
+  const PersonLinkDraft({
+    required this.anchorId,
+    required this.type,
+    this.parentKind,
+    this.unionStatus,
+  });
+
+  Map<String, dynamic> toJson() => {
+    'anchor_id': anchorId,
+    'type': type.wire,
+    if (parentKind != null) 'parent_kind': parentKind,
+    if (unionStatus != null) 'union_status': unionStatus!.wire,
+  };
+}
+
+/// Second parent d'une naissance : l'enfant est rattaché à ses DEUX parents en
+/// un seul geste (pour un membre, ce ne peut être que son/sa conjoint·e).
+class CoParentDraft {
+  final String personId;
+  final String? parentKind;
+
+  const CoParentDraft({required this.personId, this.parentKind});
+
+  Map<String, dynamic> toJson() => {
+    'person_id': personId,
+    if (parentKind != null) 'parent_kind': parentKind,
+  };
+}
+
+/// Brouillon de création d'une personne, avec son entrée dans le graphe.
+class NewPerson {
+  final String firstName;
+  final String lastName;
+  final String? maidenName;
+  final Gender? gender;
+  final DateTime? birthDate;
+  final DateTime? deathDate;
+  final String? phoneNumber;
+  final String? householdId;
+  final PersonLinkDraft? link;
+  final CoParentDraft? coParent;
+
+  const NewPerson({
+    required this.firstName,
+    required this.lastName,
+    this.maidenName,
+    this.gender,
+    this.birthDate,
+    this.deathDate,
+    this.phoneNumber,
+    this.householdId,
+    this.link,
+    this.coParent,
+  });
+
+  Map<String, dynamic> toJson() => {
+    'first_name': firstName,
+    'last_name': lastName,
+    if (maidenName != null && maidenName!.isNotEmpty) 'maiden_name': maidenName,
+    if (gender != null) 'gender': gender!.wire,
+    if (birthDate != null) 'birth_date': birthDate!.toIso8601String().substring(0, 10),
+    if (deathDate != null) 'death_date': deathDate!.toIso8601String().substring(0, 10),
+    if (phoneNumber != null && phoneNumber!.isNotEmpty) 'phone_number': phoneNumber,
+    if (householdId != null) 'household_id': householdId,
+    if (link != null) 'link': link!.toJson(),
+    if (coParent != null) 'co_parent': coParent!.toJson(),
+  };
+}
+
+/// Évolution d'un couple : on modifie l'union en place, sans casser le lien.
+class UnionPatch {
+  final UnionStatus? status;
+  final DateTime? startedOn;
+  final bool startedOnProvided;
+  final DateTime? endedOn;
+  final bool endedOnProvided;
+
+  const UnionPatch({
+    this.status,
+    this.startedOn,
+    this.startedOnProvided = false,
+    this.endedOn,
+    this.endedOnProvided = false,
+  });
+
+  Map<String, dynamic> toJson() => {
+    if (status != null) 'status': status!.wire,
+    if (startedOnProvided) 'started_on': startedOn?.toIso8601String().substring(0, 10),
+    if (endedOnProvided) 'ended_on': endedOn?.toIso8601String().substring(0, 10),
   };
 }
 

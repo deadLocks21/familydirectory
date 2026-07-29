@@ -1,0 +1,35 @@
+import 'package:familydirectory/core/domain/model/enums.dart';
+import 'package:familydirectory/core/domain/model/self_person.dart';
+
+/// Opérations de maintenance réservées aux `admin` / `super_admin` (BRIEF §10.3).
+///
+/// Ce sont les gestes qui n'ont **pas de contexte naturel** dans l'app — on ne
+/// « fusionne pas un doublon » depuis une fiche. D'où un dépôt à part, servant
+/// l'écran Administration et lui seul.
+abstract interface class AdminRepository {
+  /// Liste à plat des fiches administrables (tout pour le super admin en mode
+  /// super, le voisinage pour un admin de branche).
+  Future<List<SelfPerson>> fetchPersons({required AdminMode mode});
+
+  /// Fusionne le doublon `sourceId` dans `targetId` : les liens sont repointés,
+  /// la source est soft-supprimée.
+  Future<void> merge({
+    required String sourceId,
+    required String targetId,
+    required AdminMode mode,
+  });
+
+  /// Transfère la propriété (`created_by`) d'une fiche.
+  Future<SelfPerson> transfer({
+    required String personId,
+    required String toPersonId,
+    required AdminMode mode,
+  });
+
+  /// Promotion / rétrogradation. Réservé au super admin, et jamais sur soi-même.
+  Future<SelfPerson> setRole({
+    required String personId,
+    required Role role,
+    required AdminMode mode,
+  });
+}

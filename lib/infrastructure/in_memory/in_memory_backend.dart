@@ -62,11 +62,128 @@ class InMemoryBackend {
     return _selfFromPersonId(id) ?? me;
   }
 
+  /// Filiation avec son identité, comme le ferait le serveur.
+  static ParentChild _pc(String parent, String child) =>
+      ParentChild(id: _uuid.v4(), parentId: parent, childId: child);
+
+  /// Union en ordre canonique (a < b), avec son identité.
+  static FamilyUnion _union(String a, String b, UnionStatus status) {
+    final sorted = [a, b]..sort();
+    return FamilyUnion(
+      id: _uuid.v4(),
+      personAId: sorted.first,
+      personBId: sorted.last,
+      status: status,
+    );
+  }
+
   void addParentChild(ParentChild link) => _parentChild.add(link);
 
-  void linkUnion(String a, String b, UnionStatus status) {
-    final sorted = [a, b]..sort();
-    _unions.add(FamilyUnion(personAId: sorted.first, personBId: sorted.last, status: status));
+  void linkUnion(String a, String b, UnionStatus status) => _unions.add(_union(a, b, status));
+
+  void updateUnion(String id, UnionPatch patch) {
+    final index = _unions.indexWhere((u) => u.id == id);
+    if (index == -1) return;
+    final current = _unions[index];
+    _unions[index] = FamilyUnion(
+      id: current.id,
+      personAId: current.personAId,
+      personBId: current.personBId,
+      status: patch.status ?? current.status,
+      startedOn: patch.startedOnProvided ? patch.startedOn : current.startedOn,
+      endedOn: patch.endedOnProvided ? patch.endedOn : current.endedOn,
+    );
+  }
+
+  void deleteParentChild(String id) => _parentChild.removeWhere((l) => l.id == id);
+
+  void deleteUnion(String id) => _unions.removeWhere((u) => u.id == id);
+
+  /// Crée une personne et pose son lien, comme `POST /persons` côté serveur.
+  /// Le jumeau ne recalcule pas la parenté (moteur serveur) : la nouvelle fiche
+  /// reçoit un libellé neutre, elle prendra le bon au prochain aller-retour.
+  SelfPerson createPerson(NewPerson draft) {
+    final id = _uuid.v4();
+    final person = Person(
+      id: id,
+      firstName: draft.firstName,
+      lastName: draft.lastName,
+      maidenName: draft.maidenName,
+      gender: draft.gender ?? Gender.unknown,
+      birthDate: draft.birthDate,
+      deathDate: draft.deathDate,
+      phoneNumber: draft.phoneNumber,
+      role: Role.member,
+      claimed: false,
+      householdId: draft.householdId,
+      relationLabel: draft.link?.type.label ?? 'Proche',
+      relationCategory: switch (draft.link?.type) {
+        LinkType.parent => LinkCategory.parent,
+        LinkType.child => LinkCategory.child,
+        LinkType.spouse => LinkCategory.spouse,
+        null => LinkCategory.extended,
+      },
+      tier: VisibilityTier.closeCircle,
+      isDeceased: draft.deathDate != null,
+      canEdit: true,
+    );
+    _persons.add(person);
+
+    final link = draft.link;
+    if (link != null) {
+      switch (link.type) {
+        case LinkType.parent:
+          _parentChild.add(_pc(id, link.anchorId));
+        case LinkType.child:
+          _parentChild.add(_pc(link.anchorId, id));
+          final coParent = draft.coParent;
+          if (coParent != null) _parentChild.add(_pc(coParent.personId, id));
+        case LinkType.spouse:
+          _unions.add(_union(link.anchorId, id, link.unionStatus ?? UnionStatus.partners));
+      }
+    }
+    return _selfFromPersonId(id)!;
+  }
+
+  /// Les fiches administrables — dans le jumeau, toute la tribu.
+  List<SelfPerson> administrablePersons() =>
+      _persons.map((p) => _selfFromPersonId(p.id)!).toList();
+
+  SelfPerson selfOf(String id) => _selfFromPersonId(id) ?? me;
+
+  SelfPerson setRole(String id, Role role) {
+    final index = _persons.indexWhere((p) => p.id == id);
+    if (index == -1) return me;
+    final json = _persons[index].toJson()..['role'] = role.wire;
+    _persons[index] = Person.fromJson(json);
+    return _selfFromPersonId(id)!;
+  }
+
+  /// Fusion d'un doublon : les liens de la source sont repointés sur la cible,
+  /// puis la source disparaît.
+  void merge(String sourceId, String targetId) {
+    for (var i = 0; i < _parentChild.length; i++) {
+      final l = _parentChild[i];
+      if (l.parentId == sourceId) {
+        _parentChild[i] = ParentChild(id: l.id, parentId: targetId, childId: l.childId, kind: l.kind);
+      } else if (l.childId == sourceId) {
+        _parentChild[i] = ParentChild(id: l.id, parentId: l.parentId, childId: targetId, kind: l.kind);
+      }
+    }
+    // Les liens devenus réflexifs ou en double n'ont plus de sens.
+    final seen = <String>{};
+    _parentChild.removeWhere((l) {
+      if (l.parentId == l.childId) return true;
+      return !seen.add('${l.parentId}>${l.childId}');
+    });
+    _unions.removeWhere((u) => u.personAId == sourceId || u.personBId == sourceId);
+    _persons.removeWhere((p) => p.id == sourceId);
+  }
+
+  void deletePerson(String id) {
+    _persons.removeWhere((p) => p.id == id);
+    _parentChild.removeWhere((l) => l.parentId == id || l.childId == id);
+    _unions.removeWhere((u) => u.personAId == id || u.personBId == id);
   }
 
   Household createHousehold(NewHousehold draft) {
@@ -259,28 +376,20 @@ class InMemoryBackend {
     ]);
 
     _parentChild.addAll([
-      ParentChild(parentId: jean, childId: egoId),
-      ParentChild(parentId: marie, childId: egoId),
-      ParentChild(parentId: jean, childId: claire),
-      ParentChild(parentId: marie, childId: claire),
-      ParentChild(parentId: robert, childId: jean),
-      ParentChild(parentId: robert, childId: paul),
-      ParentChild(parentId: paul, childId: hugo),
-      ParentChild(parentId: egoId, childId: leo),
-      ParentChild(parentId: sophie, childId: leo),
+      _pc(jean, egoId),
+      _pc(marie, egoId),
+      _pc(jean, claire),
+      _pc(marie, claire),
+      _pc(robert, jean),
+      _pc(robert, paul),
+      _pc(paul, hugo),
+      _pc(egoId, leo),
+      _pc(sophie, leo),
     ]);
 
     _unions.addAll([
-      FamilyUnion(
-        personAId: ([egoId, sophie]..sort()).first,
-        personBId: ([egoId, sophie]..sort()).last,
-        status: UnionStatus.married,
-      ),
-      FamilyUnion(
-        personAId: ([jean, marie]..sort()).first,
-        personBId: ([jean, marie]..sort()).last,
-        status: UnionStatus.married,
-      ),
+      _union(egoId, sophie, UnionStatus.married),
+      _union(jean, marie, UnionStatus.married),
     ]);
   }
 }

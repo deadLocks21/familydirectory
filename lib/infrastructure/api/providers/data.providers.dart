@@ -1,12 +1,17 @@
+import 'package:familydirectory/core/application/services/admin.service.dart';
 import 'package:familydirectory/core/application/services/calendar.service.dart';
 import 'package:familydirectory/core/application/services/directory.service.dart';
 import 'package:familydirectory/core/application/services/household.service.dart';
+import 'package:familydirectory/core/application/services/life_event.service.dart';
 import 'package:familydirectory/core/application/services/person_edit.service.dart';
 import 'package:familydirectory/core/domain/model/egocentric_view.dart';
+import 'package:familydirectory/core/domain/model/self_person.dart';
+import 'package:familydirectory/core/domain/services/admin.repository.dart';
 import 'package:familydirectory/core/domain/services/calendar.repository.dart';
 import 'package:familydirectory/core/domain/services/households.repository.dart';
 import 'package:familydirectory/core/domain/services/links.repository.dart';
 import 'package:familydirectory/core/domain/services/persons.repository.dart';
+import 'package:familydirectory/infrastructure/api/dio.admin.repository.dart';
 import 'package:familydirectory/infrastructure/api/dio.calendar.repository.dart';
 import 'package:familydirectory/infrastructure/api/dio.households.repository.dart';
 import 'package:familydirectory/infrastructure/api/dio.links.repository.dart';
@@ -14,6 +19,7 @@ import 'package:familydirectory/infrastructure/api/dio.persons.repository.dart';
 import 'package:familydirectory/infrastructure/auth/providers/auth.providers.dart';
 import 'package:familydirectory/infrastructure/cache/providers/cache.providers.dart';
 import 'package:familydirectory/infrastructure/connectivity/providers/connectivity.providers.dart';
+import 'package:familydirectory/infrastructure/in_memory/in_memory.admin.repository.dart';
 import 'package:familydirectory/infrastructure/in_memory/in_memory.calendar.repository.dart';
 import 'package:familydirectory/infrastructure/in_memory/in_memory.households.repository.dart';
 import 'package:familydirectory/infrastructure/in_memory/in_memory.links.repository.dart';
@@ -51,6 +57,15 @@ LinksRepository linksRepository(Ref ref) {
 }
 
 @riverpod
+AdminRepository adminRepository(Ref ref) {
+  if (ref.watch(demoModeProvider)) {
+    ref.keepAlive();
+    return InMemoryAdminRepository();
+  }
+  return DioAdminRepository(ref.watch(dioProvider));
+}
+
+@riverpod
 CalendarRepository calendarRepository(Ref ref) {
   if (ref.watch(demoModeProvider)) {
     ref.keepAlive();
@@ -77,6 +92,31 @@ HouseholdService householdService(Ref ref) => HouseholdService(
   ref.watch(householdsRepositoryProvider),
   ref.watch(connectivityServiceProvider),
 );
+
+/// Les gestes de la vie courante (naissance, déménagement, union, décès).
+@riverpod
+LifeEventService lifeEventService(Ref ref) => LifeEventService(
+  ref.watch(personsRepositoryProvider),
+  ref.watch(householdsRepositoryProvider),
+  ref.watch(linksRepositoryProvider),
+  ref.watch(connectivityServiceProvider),
+);
+
+/// La console de maintenance (doublons, transfert, rôles, liens arbitraires).
+@riverpod
+AdminService adminService(Ref ref) => AdminService(
+  ref.watch(adminRepositoryProvider),
+  ref.watch(personsRepositoryProvider),
+  ref.watch(linksRepositoryProvider),
+  ref.watch(connectivityServiceProvider),
+);
+
+/// Liste à plat des fiches administrables. Se recharge avec le mode admin.
+@riverpod
+Future<List<SelfPerson>> adminPersons(Ref ref) {
+  final mode = ref.watch(adminModeControllerProvider);
+  return ref.watch(adminServiceProvider).loadPersons(mode: mode);
+}
 
 @riverpod
 CalendarService calendarService(Ref ref) =>

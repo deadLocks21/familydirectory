@@ -1,4 +1,5 @@
 import 'package:dio/dio.dart';
+import 'package:familydirectory/core/domain/model/egocentric_view.dart';
 import 'package:familydirectory/core/domain/model/enums.dart';
 import 'package:familydirectory/core/domain/services/links.repository.dart';
 import 'package:familydirectory/infrastructure/http/error_mapper.dart';
@@ -40,6 +41,37 @@ class DioLinksRepository implements LinksRepository {
         queryParameters: _modeQuery(mode),
         data: {'person_a_id': personAId, 'person_b_id': personBId, 'status': status.wire},
       );
+    } on DioException catch (e) {
+      throw mapApiError(e);
+    }
+  }
+
+  @override
+  Future<void> updateUnion(String id, UnionPatch patch, {required AdminMode mode}) async {
+    try {
+      await _dio.patch<void>(
+        '/links/union/$id',
+        queryParameters: _modeQuery(mode),
+        data: patch.toJson(),
+      );
+    } on DioException catch (e) {
+      throw mapApiError(e);
+    }
+  }
+
+  @override
+  Future<void> deleteParentChild(String id, {required AdminMode mode}) async {
+    try {
+      await _dio.delete<void>('/links/parent-child/$id', queryParameters: _modeQuery(mode));
+    } on DioException catch (e) {
+      throw mapApiError(e);
+    }
+  }
+
+  @override
+  Future<void> deleteUnion(String id, {required AdminMode mode}) async {
+    try {
+      await _dio.delete<void>('/links/union/$id', queryParameters: _modeQuery(mode));
     } on DioException catch (e) {
       throw mapApiError(e);
     }
