@@ -7,4 +7,5 @@ class CalendarService {
 
   Future<CalendarFeed> feed() => _calendar.fetchFeed();
   Future<CalendarFeed> rotate() => _calendar.rotateFeed();
+  Future<void> emailInstructions(String email) => _calendar.emailInstructions(email.trim());
 }

@@ -2,12 +2,14 @@ import 'package:familydirectory/core/domain/services/calendar.repository.dart';
 import 'package:familydirectory/ui/pages/birthdays/calendar_subscription.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:url_launcher/url_launcher.dart' show LaunchMode;
 
 void main() {
   const feed = CalendarFeed(
     token: 'deadbeef',
     url: 'https://api.ma-tribu.fr/calendar/deadbeef/birthdays.ics',
     webcalUrl: 'webcal://api.ma-tribu.fr/calendar/deadbeef/birthdays.ics',
+    pageUrl: 'https://api.ma-tribu.fr/calendar/deadbeef',
   );
 
   group('choix du mode', () {
@@ -20,42 +22,81 @@ void main() {
       }
     });
 
-    test('Android passe par Google Agenda (pas de handler webcal://)', () {
+    test("Android passe par la page d'aide (pas de handler webcal://)", () {
       expect(
         calendarSubscriptionMode(platform: TargetPlatform.android, isWeb: false),
-        CalendarSubscriptionMode.googleCalendarWeb,
+        CalendarSubscriptionMode.helpPage,
       );
     });
 
-    test('le web passe par Google Agenda, même sur un iOS mobile', () {
+    test("le web passe par la page d'aide, même sur un iOS mobile", () {
       expect(
         calendarSubscriptionMode(platform: TargetPlatform.iOS, isWeb: true),
-        CalendarSubscriptionMode.googleCalendarWeb,
+        CalendarSubscriptionMode.helpPage,
       );
     });
   });
 
-  group("URL d'abonnement", () {
-    test('mode webcal : le flux tel quel, schéma préservé', () {
-      final uri = calendarSubscriptionUri(feed, CalendarSubscriptionMode.webcal);
-      expect(uri.scheme, 'webcal');
-      expect(uri.toString(), feed.webcalUrl);
+  group('plan de lancement', () {
+    test("iOS : passe la main au Calendrier, en ouverture externe", () {
+      final plan = calendarLaunchPlan(feed: feed, platform: TargetPlatform.iOS, isWeb: false);
+      expect(plan.uri.toString(), feed.webcalUrl);
+      expect(plan.launchMode, LaunchMode.externalApplication);
+      expect(plan.webWindowName, isNull);
     });
 
-    test('mode Google : formulaire render avec le flux en cid encodé', () {
-      final uri = calendarSubscriptionUri(feed, CalendarSubscriptionMode.googleCalendarWeb);
-      expect(uri.host, 'calendar.google.com');
-      expect(uri.path, '/calendar/render');
-      // Décodé, le cid doit être le webcal (et non l'URL https, qui serait
-      // traitée comme un import figé).
-      expect(uri.queryParameters['cid'], feed.webcalUrl);
-      // Encodé, les `:` et `/` du schéma ne doivent pas fuiter brut.
-      expect(uri.query, contains('webcal%3A%2F%2F'));
+    test("Android : page d'aide en vue intégrée, sans marqueur de retour", () {
+      final plan = calendarLaunchPlan(feed: feed, platform: TargetPlatform.android, isWeb: false);
+      // L'onglet personnalisé a son propre bouton de fermeture : pas besoin de
+      // `from=app`, et surtout pas d'historique où revenir.
+      expect(plan.uri.toString(), feed.pageUrl);
+      expect(plan.launchMode, LaunchMode.inAppBrowserView);
+      expect(plan.webWindowName, isNull);
+    });
+
+    test('web : même onglet, avec le marqueur qui déclenche le retour', () {
+      final plan = calendarLaunchPlan(feed: feed, platform: TargetPlatform.android, isWeb: true);
+      expect(plan.uri.path, Uri.parse(feed.pageUrl).path);
+      expect(plan.uri.queryParameters['from'], 'app');
+      expect(plan.webWindowName, '_self');
+    });
+
+    test("le marqueur n'écrase pas une query déjà présente", () {
+      const withQuery = CalendarFeed(
+        token: 'deadbeef',
+        url: 'https://api.ma-tribu.fr/calendar/deadbeef/birthdays.ics',
+        webcalUrl: 'webcal://api.ma-tribu.fr/calendar/deadbeef/birthdays.ics',
+        pageUrl: 'https://api.ma-tribu.fr/calendar/deadbeef?lang=fr',
+      );
+      final plan = calendarLaunchPlan(feed: withQuery, platform: TargetPlatform.android, isWeb: true);
+      expect(plan.uri.queryParameters['lang'], 'fr');
+      expect(plan.uri.queryParameters['from'], 'app');
     });
   });
 
-  test("l'explication n'apparaît que pour le détour Google", () {
+  test("l'explication n'apparaît que pour le détour par la page", () {
     expect(calendarSubscriptionHint(CalendarSubscriptionMode.webcal), isNull);
-    expect(calendarSubscriptionHint(CalendarSubscriptionMode.googleCalendarWeb), isNotNull);
+    expect(calendarSubscriptionHint(CalendarSubscriptionMode.helpPage), isNotNull);
+  });
+
+  group("validation de l'adresse d'envoi", () {
+    test('les adresses plausibles passent', () {
+      for (final ok in ['tim@exemple.fr', 'a.b+c@sous.domaine.co.uk', '  tim@exemple.fr  ']) {
+        expect(validateEmail(ok), isNull, reason: ok);
+      }
+    });
+
+    test('les fautes de frappe grossières sont attrapées', () {
+      // Une adresse erronée enverrait un lien secret à un inconnu : mieux vaut
+      // refuser au moindre doute que d'envoyer.
+      expect(validateEmail(''), isNotNull);
+      expect(validateEmail('pas-une-adresse'), isNotNull);
+      expect(validateEmail('a@b'), isNotNull);
+      expect(validateEmail('a b@c.fr'), isNotNull);
+      expect(validateEmail('a@@b.fr'), isNotNull);
+      expect(validateEmail('@exemple.fr'), isNotNull);
+      expect(validateEmail('tim@exemple.'), isNotNull);
+      expect(validateEmail('${'a' * 250}@exemple.fr'), isNotNull);
+    });
   });
 }

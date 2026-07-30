@@ -10,6 +10,7 @@ class InMemoryCalendarRepository implements CalendarRepository {
     token: token,
     url: 'https://demo.matribu.app/calendar/$token/birthdays.ics',
     webcalUrl: 'webcal://demo.matribu.app/calendar/$token/birthdays.ics',
+    pageUrl: 'https://demo.matribu.app/calendar/$token',
   );
 
   @override
@@ -17,4 +18,8 @@ class InMemoryCalendarRepository implements CalendarRepository {
 
   @override
   Future<CalendarFeed> rotateFeed() async => _feed(_backend.rotateCalendarToken());
+
+  /// En démo, aucun mail ne part : l'envoi réussit sans effet.
+  @override
+  Future<void> emailInstructions(String email) async {}
 }

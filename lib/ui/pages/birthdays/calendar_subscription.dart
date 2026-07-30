@@ -11,47 +11,103 @@
 
 import 'package:familydirectory/core/domain/services/calendar.repository.dart';
 import 'package:flutter/foundation.dart';
+import 'package:url_launcher/url_launcher.dart' show LaunchMode;
 
 enum CalendarSubscriptionMode {
   /// Ouvre `webcal://` — le système propose lui-même l'abonnement.
   webcal,
 
-  /// Ouvre le formulaire d'ajout de Google Agenda, pré-rempli avec le flux.
-  googleCalendarWeb,
+  /// Ouvre notre page d'aide personnalisée, qui porte le lien et les marches à
+  /// suivre par agenda. Préférée à un lien direct vers Google : elle couvre
+  /// aussi Outlook, se transfère vers un ordinateur (le formulaire « À partir
+  /// de l'URL » de Google n'existe que là), et se corrige sans republier l'app.
+  helpPage,
 }
 
 CalendarSubscriptionMode calendarSubscriptionMode({
   required TargetPlatform platform,
   required bool isWeb,
 }) {
-  if (isWeb) return CalendarSubscriptionMode.googleCalendarWeb;
+  if (isWeb) return CalendarSubscriptionMode.helpPage;
   return switch (platform) {
     TargetPlatform.iOS || TargetPlatform.macOS => CalendarSubscriptionMode.webcal,
-    _ => CalendarSubscriptionMode.googleCalendarWeb,
+    _ => CalendarSubscriptionMode.helpPage,
   };
 }
 
-/// URL à ouvrir pour déclencher l'abonnement.
-Uri calendarSubscriptionUri(CalendarFeed feed, CalendarSubscriptionMode mode) => switch (mode) {
-  CalendarSubscriptionMode.webcal => Uri.parse(feed.webcalUrl),
-  // `cid` est le paramètre historique d'ajout d'agenda par URL de Google. On lui
-  // passe la forme `webcal://` : Google la reconnaît comme un abonnement (donc
-  // rafraîchi), là où une URL https peut être traitée comme un import unique,
-  // figé — exactement ce qu'on ne veut pas.
-  CalendarSubscriptionMode.googleCalendarWeb => Uri.https('calendar.google.com', '/calendar/render', {
-    'cid': feed.webcalUrl,
-  }),
-};
+/// Comment ouvrir la destination, pour que la page d'aide reste ressentie comme
+/// une étape de l'app plutôt que comme une sortie.
+class CalendarLaunchPlan {
+  final Uri uri;
+  final LaunchMode launchMode;
+
+  /// Nom de fenêtre côté web : `_self` reste dans l'onglet courant, ce qui crée
+  /// l'historique dont dépend le bouton « Retour à l'app » de la page.
+  final String? webWindowName;
+
+  const CalendarLaunchPlan({required this.uri, required this.launchMode, this.webWindowName});
+}
+
+CalendarLaunchPlan calendarLaunchPlan({
+  required CalendarFeed feed,
+  required TargetPlatform platform,
+  required bool isWeb,
+}) {
+  final mode = calendarSubscriptionMode(platform: platform, isWeb: isWeb);
+  if (mode == CalendarSubscriptionMode.webcal) {
+    // Passer la main au Calendrier système : c'est le but, pas une sortie subie.
+    return CalendarLaunchPlan(
+      uri: Uri.parse(feed.webcalUrl),
+      launchMode: LaunchMode.externalApplication,
+    );
+  }
+
+  final page = Uri.parse(feed.pageUrl);
+  if (isWeb) {
+    // Même onglet + marqueur : la page affiche alors un retour, et le geste
+    // ressemble à une navigation interne au lieu d'un onglet qui surgit.
+    return CalendarLaunchPlan(
+      uri: page.replace(queryParameters: {...page.queryParameters, 'from': 'app'}),
+      launchMode: LaunchMode.platformDefault,
+      webWindowName: '_self',
+    );
+  }
+
+  // Natif hors iOS : vue navigateur intégrée (onglet personnalisé sur Android).
+  // Elle a son propre bouton de fermeture qui ramène dans l'app — inutile d'y
+  // ajouter `from=app`, il n'y a pas d'historique où revenir.
+  return CalendarLaunchPlan(uri: page, launchMode: LaunchMode.inAppBrowserView);
+}
 
 String calendarSubscriptionLabel(CalendarSubscriptionMode mode) => switch (mode) {
   CalendarSubscriptionMode.webcal => 'Ajouter à mon agenda',
-  CalendarSubscriptionMode.googleCalendarWeb => 'Ajouter à Google Agenda',
+  CalendarSubscriptionMode.helpPage => "Comment l'ajouter",
 };
 
-/// Explication affichée sous les boutons quand l'abonnement passe par le web.
+/// Validation d'adresse avant l'envoi des instructions.
+///
+/// Volontairement minimale : aucune regex ne prouve qu'une adresse existe, seul
+/// l'envoi le fait. L'objectif est d'attraper les fautes de frappe grossières
+/// — parce qu'ici une adresse erronée envoie un **lien secret** à un inconnu.
+/// Renvoie `null` si l'adresse passe, sinon le message à afficher.
+String? validateEmail(String raw) {
+  final value = raw.trim();
+  if (value.isEmpty) return 'Indique une adresse.';
+  if (value.length > 254) return 'Cette adresse est trop longue.';
+  if (value.contains(' ')) return "Une adresse ne contient pas d'espace.";
+  final at = value.indexOf('@');
+  if (at <= 0 || at != value.lastIndexOf('@')) return 'Il manque le @, ou il y en a plusieurs.';
+  final domain = value.substring(at + 1);
+  if (!domain.contains('.') || domain.startsWith('.') || domain.endsWith('.')) {
+    return 'Le domaine semble incomplet (exemple : gmail.com).';
+  }
+  return null;
+}
+
+/// Explication affichée sous les boutons quand l'abonnement passe par la page.
 String? calendarSubscriptionHint(CalendarSubscriptionMode mode) => switch (mode) {
   CalendarSubscriptionMode.webcal => null,
-  CalendarSubscriptionMode.googleCalendarWeb =>
-    "Google Agenda ne sait ajouter un agenda que depuis le web : confirme dans "
-        "la page qui s'ouvre, puis l'agenda apparaîtra dans l'app.",
+  CalendarSubscriptionMode.helpPage =>
+    "Google Agenda n'accepte l'ajout d'un agenda que depuis un ordinateur. "
+        "La page qui s'ouvre porte ton lien et la marche à suivre pour chaque agenda.",
 };

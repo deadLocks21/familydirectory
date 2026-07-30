@@ -25,4 +25,13 @@ class DioCalendarRepository implements CalendarRepository {
       throw mapApiError(e);
     }
   }
+
+  @override
+  Future<void> emailInstructions(String email) async {
+    try {
+      await _dio.post<void>('/calendar/feed/email', data: {'email': email});
+    } on DioException catch (e) {
+      throw mapApiError(e);
+    }
+  }
 }

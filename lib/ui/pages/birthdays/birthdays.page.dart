@@ -114,20 +114,54 @@ class _SubscribeCardState extends ConsumerState<_SubscribeCard> {
     _snack('Lien copié — colle-le dans ton agenda.');
   }
 
-  /// Ouvre l'abonnement. Si aucune app ne sait gérer l'URL, on retombe sur le
-  /// copier-coller plutôt que d'échouer sans rien dire.
+  /// Ouvre l'abonnement, en dégradant par paliers plutôt qu'en échouant :
+  /// le mode prévu, puis une ouverture externe simple si l'appareil ne sait pas
+  /// le servir (pas d'onglet personnalisé, par exemple), puis le copier-coller.
   Future<void> _subscribe(CalendarFeed feed) async {
+    final plan = calendarLaunchPlan(
+      feed: feed,
+      platform: defaultTargetPlatform,
+      isWeb: kIsWeb,
+    );
     setState(() => _subscribing = true);
     try {
-      final opened = await launchUrl(
-        calendarSubscriptionUri(feed, _mode),
-        mode: LaunchMode.externalApplication,
-      );
+      var opened = false;
+      try {
+        opened = await launchUrl(
+          plan.uri,
+          mode: plan.launchMode,
+          webOnlyWindowName: plan.webWindowName,
+        );
+      } catch (_) {
+        opened = false;
+      }
+      if (!opened && plan.launchMode != LaunchMode.externalApplication) {
+        opened = await launchUrl(plan.uri, mode: LaunchMode.externalApplication);
+      }
       if (!opened && mounted) _copy(feed);
     } catch (_) {
       if (mounted) _copy(feed);
     } finally {
       if (mounted) setState(() => _subscribing = false);
+    }
+  }
+
+  /// Demande l'adresse puis envoie les instructions. L'adresse n'est ni
+  /// pré-remplie ni conservée : l'app n'en connaît aucune (l'identité est le
+  /// numéro de téléphone), et un lien secret ne doit pas partir sur une adresse
+  /// devinée.
+  Future<void> _emailInstructions() async {
+    final email = await showDialog<String>(
+      context: context,
+      builder: (_) => const _EmailDialog(),
+    );
+    if (email == null || !mounted) return;
+
+    try {
+      await ref.read(calendarServiceProvider).emailInstructions(email);
+      if (mounted) _snack('Instructions envoyées à $email.');
+    } catch (_) {
+      if (mounted) _snack("L'envoi a échoué. Réessaie, ou copie le lien.");
     }
   }
 
@@ -183,6 +217,11 @@ class _SubscribeCardState extends ConsumerState<_SubscribeCard> {
                     label: Text(calendarSubscriptionLabel(_mode)),
                   ),
                   OutlinedButton.icon(
+                    onPressed: _emailInstructions,
+                    icon: const Icon(Icons.mail_outline),
+                    label: const Text('Recevoir par mail'),
+                  ),
+                  OutlinedButton.icon(
                     onPressed: () => _copy(_feed!),
                     icon: const Icon(Icons.copy),
                     label: const Text('Copier'),
@@ -201,6 +240,81 @@ class _SubscribeCardState extends ConsumerState<_SubscribeCard> {
           ],
         ),
       ),
+    );
+  }
+}
+
+/// Saisie de l'adresse d'envoi. Renvoie l'adresse validée, ou `null` si annulé.
+class _EmailDialog extends StatefulWidget {
+  const _EmailDialog();
+
+  @override
+  State<_EmailDialog> createState() => _EmailDialogState();
+}
+
+class _EmailDialogState extends State<_EmailDialog> {
+  final _controller = TextEditingController();
+  String? _error;
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  void _submit() {
+    final value = _controller.text.trim();
+    final error = validateEmail(value);
+    if (error != null) {
+      setState(() => _error = error);
+      return;
+    }
+    Navigator.of(context).pop(value);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      title: const Text('Recevoir les instructions'),
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Text(
+            "Tu recevras un lien vers la marche à suivre, à ouvrir de préférence "
+            "sur un ordinateur.",
+          ),
+          const SizedBox(height: 12),
+          TextField(
+            controller: _controller,
+            autofocus: true,
+            keyboardType: TextInputType.emailAddress,
+            autocorrect: false,
+            textInputAction: TextInputAction.done,
+            onSubmitted: (_) => _submit(),
+            onChanged: (_) {
+              if (_error != null) setState(() => _error = null);
+            },
+            decoration: InputDecoration(
+              labelText: 'Ton adresse e-mail',
+              hintText: 'prenom@exemple.fr',
+              errorText: _error,
+            ),
+          ),
+          const SizedBox(height: 12),
+          // Le mail transporte un lien secret : le dire ici, au moment où
+          // l'adresse se tape, est le seul endroit où ça peut éviter l'erreur.
+          Text(
+            "Ce lien donne accès aux anniversaires de ta tribu : vérifie "
+            "l'adresse avant d'envoyer.",
+            style: Theme.of(context).textTheme.bodySmall,
+          ),
+        ],
+      ),
+      actions: [
+        TextButton(onPressed: () => Navigator.of(context).pop(), child: const Text('Annuler')),
+        FilledButton(onPressed: _submit, child: const Text('Envoyer')),
+      ],
     );
   }
 }
