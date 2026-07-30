@@ -9,6 +9,7 @@ import 'package:familydirectory/ui/pages/admin/merge_sheet.dart';
 import 'package:familydirectory/ui/pages/admin/role_sheet.dart';
 import 'package:familydirectory/ui/pages/person_edit/person_edit_sheet.dart';
 import 'package:familydirectory/ui/theme/app_colors.dart';
+import 'package:familydirectory/ui/widgets/tribu_sheet.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -21,7 +22,6 @@ Future<void> showAdminPersonSheet(
   return showModalBottomSheet<void>(
     context: context,
     isScrollControlled: true,
-    showDragHandle: true,
     builder: (sheetContext) => _AdminPersonSheet(person: person),
   );
 }
@@ -46,94 +46,81 @@ class _AdminPersonSheet extends ConsumerWidget {
 
     void close() => Navigator.of(context).pop();
 
-    return SafeArea(
-      child: SingleChildScrollView(
-        padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(person.fullName, style: Theme.of(context).textTheme.titleLarge),
-            const SizedBox(height: 4),
-            Text(
-              [
-                _roleLabel(person.role),
-                if (person.phoneNumber != null) person.phoneNumber!,
-                person.claimed ? 'fiche réclamée' : 'non réclamée',
-              ].join(' · '),
+    return TribuSheet(
+      title: person.fullName,
+      subtitle: [
+        _roleLabel(person.role),
+        if (person.phoneNumber != null) person.phoneNumber!,
+        person.claimed ? 'fiche réclamée' : 'non réclamée',
+      ].join(' · '),
+      children: [
+        // La fiche complète : l'admin édite tous les champs, sans passer par
+        // les gestes de vie courante.
+        if (asPerson != null)
+          _Action(
+            icon: Icons.edit_outlined,
+            title: 'Modifier la fiche',
+            subtitle: 'État civil, téléphone, adresse',
+            onTap: () {
+              close();
+              showPersonEditSheet(context, ref, existing: asPerson);
+            },
+          )
+        else
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: 8),
+            child: Text(
+              'Cette fiche est hors de ta vue égocentrée : passe en mode super '
+              'admin pour l’éditer.',
               style: TextStyle(color: colors.textMuted, fontSize: 12),
             ),
-            const SizedBox(height: 12),
+          ),
 
-            // La fiche complète : l'admin édite tous les champs, sans passer par
-            // les gestes de vie courante.
-            if (asPerson != null)
-              _Action(
-                icon: Icons.edit_outlined,
-                title: 'Modifier la fiche',
-                subtitle: 'État civil, téléphone, adresse',
-                onTap: () {
-                  close();
-                  showPersonEditSheet(context, ref, existing: asPerson);
-                },
-              )
-            else
-              Padding(
-                padding: const EdgeInsets.symmetric(vertical: 8),
-                child: Text(
-                  'Cette fiche est hors de ta vue égocentrée : passe en mode super '
-                  'admin pour l’éditer.',
-                  style: TextStyle(color: colors.textMuted, fontSize: 12),
-                ),
-              ),
-
-            _Action(
-              icon: Icons.account_tree_outlined,
-              title: 'Liens de parenté',
-              subtitle: 'Rattacher ou détacher parents, enfants, conjoint·e',
-              onTap: () {
-                close();
-                showLinkEditorSheet(context, ref, person: person);
-              },
-            ),
-
-            _Action(
-              icon: Icons.merge_outlined,
-              title: 'Fusionner un doublon',
-              subtitle: 'Cette fiche absorbe une autre, ou disparaît dedans',
-              onTap: () {
-                close();
-                showMergeSheet(context, ref, person: person);
-              },
-            ),
-
-            if (isSuperAdmin)
-              _Action(
-                icon: Icons.shield_outlined,
-                title: 'Rôle',
-                subtitle: isMe
-                    ? 'Impossible sur soi-même — garde-fou'
-                    : 'Actuellement : ${_roleLabel(person.role)}',
-                enabled: !isMe,
-                onTap: () {
-                  close();
-                  showRoleSheet(context, ref, person: person);
-                },
-              ),
-
-            _Action(
-              icon: Icons.delete_outline,
-              title: 'Supprimer la fiche',
-              subtitle: isMe
-                  ? 'Impossible sur soi-même — passe par « Supprimer mon compte »'
-                  : 'Retire la personne et ses liens',
-              destructive: true,
-              enabled: !isMe,
-              onTap: () => _confirmDelete(context, ref),
-            ),
-          ],
+        _Action(
+          icon: Icons.account_tree_outlined,
+          title: 'Liens de parenté',
+          subtitle: 'Rattacher, corriger ou détacher',
+          onTap: () {
+            close();
+            showLinkEditorSheet(context, ref, person: person);
+          },
         ),
-      ),
+
+        _Action(
+          icon: Icons.merge_outlined,
+          title: 'Fusionner un doublon',
+          subtitle: 'Cette fiche absorbe une autre, ou disparaît dedans',
+          onTap: () {
+            close();
+            showMergeSheet(context, ref, person: person);
+          },
+        ),
+
+        if (isSuperAdmin)
+          _Action(
+            icon: Icons.shield_outlined,
+            title: 'Rôle',
+            subtitle: isMe
+                ? 'Impossible sur soi-même — garde-fou'
+                : 'Actuellement : ${_roleLabel(person.role)}',
+            enabled: !isMe,
+            onTap: () {
+              close();
+              showRoleSheet(context, ref, person: person);
+            },
+          ),
+
+        _Action(
+          icon: Icons.delete_outline,
+          title: 'Supprimer la fiche',
+          subtitle: isMe
+              ? 'Impossible sur soi-même — passe par « Supprimer mon compte »'
+              : 'Retire la personne et ses liens',
+          destructive: true,
+          enabled: !isMe,
+          onTap: () => _confirmDelete(context, ref),
+        ),
+      ],
     );
   }
 
@@ -210,7 +197,10 @@ class _Action extends StatelessWidget {
         child: Icon(icon, color: tint, size: 20),
       ),
       title: Text(title, style: destructive ? TextStyle(color: tint) : null),
-      subtitle: Text(subtitle, style: TextStyle(color: colors.textMuted, fontSize: 12)),
+      subtitle: Text(
+        subtitle,
+        style: TextStyle(color: colors.textMuted, fontSize: 12),
+      ),
       onTap: enabled ? onTap : null,
     );
   }

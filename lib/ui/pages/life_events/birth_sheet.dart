@@ -4,6 +4,7 @@ import 'package:familydirectory/infrastructure/api/providers/data.providers.dart
 import 'package:familydirectory/infrastructure/providers/app.providers.dart';
 import 'package:familydirectory/ui/theme/app_colors.dart';
 import 'package:familydirectory/ui/widgets/date_field.dart';
+import 'package:familydirectory/ui/widgets/tribu_sheet.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -21,9 +22,10 @@ Future<void> showBirthSheet(
   return showModalBottomSheet<void>(
     context: context,
     isScrollControlled: true,
-    showDragHandle: true,
     builder: (sheetContext) => Padding(
-      padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(sheetContext).bottom),
+      padding: EdgeInsets.only(
+        bottom: MediaQuery.viewInsetsOf(sheetContext).bottom,
+      ),
       child: _BirthSheet(parent: parent, possibleCoParents: possibleCoParents),
     ),
   );
@@ -76,7 +78,9 @@ class _BirthSheetState extends ConsumerState<_BirthSheet> {
       _error = null;
     });
     try {
-      await ref.read(lifeEventServiceProvider).recordBirth(
+      await ref
+          .read(lifeEventServiceProvider)
+          .recordBirth(
             parentId: widget.parent.id,
             coParentId: _coParentId,
             firstName: _first.text.trim(),
@@ -102,85 +106,90 @@ class _BirthSheetState extends ConsumerState<_BirthSheet> {
   @override
   Widget build(BuildContext context) {
     final colors = context.appColors;
-    return SingleChildScrollView(
-      padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text('Une naissance 🎉', style: Theme.of(context).textTheme.titleLarge),
-          const SizedBox(height: 4),
-          Text(
-            'Enfant de ${widget.parent.firstName}',
-            style: TextStyle(color: colors.textMuted),
+    return TribuSheet(
+      title: 'Une naissance 🎉',
+      subtitle: 'Enfant de ${widget.parent.firstName}',
+      children: [
+        TextField(
+          controller: _first,
+          textCapitalization: TextCapitalization.words,
+          decoration: const InputDecoration(
+            labelText: 'Prénom',
+            border: OutlineInputBorder(),
           ),
-          const SizedBox(height: 16),
-          TextField(
-            controller: _first,
-            textCapitalization: TextCapitalization.words,
-            decoration: const InputDecoration(labelText: 'Prénom', border: OutlineInputBorder()),
+        ),
+        const SizedBox(height: 12),
+        TextField(
+          controller: _last,
+          textCapitalization: TextCapitalization.words,
+          decoration: const InputDecoration(
+            labelText: 'Nom',
+            border: OutlineInputBorder(),
           ),
+        ),
+        const SizedBox(height: 12),
+        DropdownButtonFormField<Gender>(
+          initialValue: _gender,
+          decoration: const InputDecoration(
+            labelText: 'Genre',
+            border: OutlineInputBorder(),
+          ),
+          items: const [
+            DropdownMenuItem(value: Gender.female, child: Text('Fille')),
+            DropdownMenuItem(value: Gender.male, child: Text('Garçon')),
+            DropdownMenuItem(value: Gender.other, child: Text('Autre')),
+            DropdownMenuItem(value: Gender.unknown, child: Text('Non précisé')),
+          ],
+          onChanged: (g) => setState(() => _gender = g ?? Gender.unknown),
+        ),
+        const SizedBox(height: 12),
+        DateField(
+          label: 'Date de naissance',
+          value: _birthDate,
+          onChanged: (d) => setState(() => _birthDate = d),
+        ),
+        if (widget.possibleCoParents.isNotEmpty) ...[
           const SizedBox(height: 12),
-          TextField(
-            controller: _last,
-            textCapitalization: TextCapitalization.words,
-            decoration: const InputDecoration(labelText: 'Nom', border: OutlineInputBorder()),
-          ),
-          const SizedBox(height: 12),
-          DropdownButtonFormField<Gender>(
-            initialValue: _gender,
-            decoration: const InputDecoration(labelText: 'Genre', border: OutlineInputBorder()),
-            items: const [
-              DropdownMenuItem(value: Gender.female, child: Text('Fille')),
-              DropdownMenuItem(value: Gender.male, child: Text('Garçon')),
-              DropdownMenuItem(value: Gender.other, child: Text('Autre')),
-              DropdownMenuItem(value: Gender.unknown, child: Text('Non précisé')),
-            ],
-            onChanged: (g) => setState(() => _gender = g ?? Gender.unknown),
-          ),
-          const SizedBox(height: 12),
-          DateField(
-            label: 'Date de naissance',
-            value: _birthDate,
-            onChanged: (d) => setState(() => _birthDate = d),
-          ),
-          if (widget.possibleCoParents.isNotEmpty) ...[
-            const SizedBox(height: 12),
-            DropdownButtonFormField<String?>(
-              initialValue: _coParentId,
-              decoration: const InputDecoration(
-                labelText: 'Second parent',
-                border: OutlineInputBorder(),
+          DropdownButtonFormField<String?>(
+            initialValue: _coParentId,
+            decoration: const InputDecoration(
+              labelText: 'Second parent',
+              border: OutlineInputBorder(),
+            ),
+            items: [
+              const DropdownMenuItem<String?>(
+                value: null,
+                child: Text('Aucun'),
               ),
-              items: [
-                const DropdownMenuItem<String?>(value: null, child: Text('Aucun')),
-                ...widget.possibleCoParents.map(
-                  (p) => DropdownMenuItem<String?>(value: p.id, child: Text(p.fullName)),
+              ...widget.possibleCoParents.map(
+                (p) => DropdownMenuItem<String?>(
+                  value: p.id,
+                  child: Text(p.fullName),
                 ),
-              ],
-              onChanged: (id) => setState(() => _coParentId = id),
-            ),
-          ],
-          if (_error != null) ...[
-            const SizedBox(height: 12),
-            Text(_error!, style: TextStyle(color: colors.terracotta)),
-          ],
-          const SizedBox(height: 20),
-          SizedBox(
-            width: double.infinity,
-            child: FilledButton(
-              onPressed: _saving ? null : _save,
-              child: _saving
-                  ? const SizedBox(
-                      height: 20,
-                      width: 20,
-                      child: CircularProgressIndicator(strokeWidth: 2),
-                    )
-                  : const Text('Ajouter l’enfant'),
-            ),
+              ),
+            ],
+            onChanged: (id) => setState(() => _coParentId = id),
           ),
         ],
-      ),
+        if (_error != null) ...[
+          const SizedBox(height: 12),
+          Text(_error!, style: TextStyle(color: colors.terracotta)),
+        ],
+        const SizedBox(height: 20),
+        SizedBox(
+          width: double.infinity,
+          child: FilledButton(
+            onPressed: _saving ? null : _save,
+            child: _saving
+                ? const SizedBox(
+                    height: 20,
+                    width: 20,
+                    child: CircularProgressIndicator(strokeWidth: 2),
+                  )
+                : const Text('Ajouter l’enfant'),
+          ),
+        ),
+      ],
     );
   }
 }

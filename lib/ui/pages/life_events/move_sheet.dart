@@ -6,6 +6,7 @@ import 'package:familydirectory/infrastructure/geocoding/mapbox_geocoding.servic
 import 'package:familydirectory/infrastructure/providers/app.providers.dart';
 import 'package:familydirectory/ui/theme/app_colors.dart';
 import 'package:familydirectory/ui/widgets/address_autocomplete_field.dart';
+import 'package:familydirectory/ui/widgets/tribu_sheet.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -33,9 +34,10 @@ Future<void> showMoveSheet(
   return showModalBottomSheet<void>(
     context: context,
     isScrollControlled: true,
-    showDragHandle: true,
     builder: (sheetContext) => Padding(
-      padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(sheetContext).bottom),
+      padding: EdgeInsets.only(
+        bottom: MediaQuery.viewInsetsOf(sheetContext).bottom,
+      ),
       child: _MoveSheet(person: person, kind: kind, household: household),
     ),
   );
@@ -72,7 +74,9 @@ class _MoveSheetState extends ConsumerState<_MoveSheet> {
   Future<void> _save() async {
     final s = _selected;
     if (s == null) {
-      setState(() => _error = 'Choisis une adresse dans la liste de suggestions.');
+      setState(
+        () => _error = 'Choisis une adresse dans la liste de suggestions.',
+      );
       return;
     }
     setState(() {
@@ -112,59 +116,46 @@ class _MoveSheetState extends ConsumerState<_MoveSheet> {
   Widget build(BuildContext context) {
     final colors = context.appColors;
     final together = widget.kind == MoveKind.together;
-    return SingleChildScrollView(
-      padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            together ? 'On déménage' : 'Son propre logement',
-            style: Theme.of(context).textTheme.titleLarge,
+    return TribuSheet(
+      title: together ? 'On déménage' : 'Son propre logement',
+      subtitle: together
+          ? 'La nouvelle adresse s’applique à tout le foyer.'
+          : '${widget.person.firstName} quitte le foyer pour sa propre adresse.',
+      children: [
+        TextField(
+          controller: _label,
+          decoration: const InputDecoration(
+            labelText: 'Nom du foyer (optionnel)',
+            border: OutlineInputBorder(),
           ),
-          const SizedBox(height: 4),
-          Text(
-            together
-                ? 'La nouvelle adresse s’applique à tout le foyer.'
-                : '${widget.person.firstName} quitte le foyer pour sa propre adresse.',
-            style: TextStyle(color: colors.textMuted),
-          ),
-          const SizedBox(height: 16),
-          TextField(
-            controller: _label,
-            decoration: const InputDecoration(
-              labelText: 'Nom du foyer (optionnel)',
-              border: OutlineInputBorder(),
-            ),
-          ),
+        ),
+        const SizedBox(height: 12),
+        AddressAutocompleteField(
+          initialText: together ? widget.household?.oneLineAddress : null,
+          onSelected: (s) => setState(() {
+            _selected = s;
+            if (s != null) _error = null;
+          }),
+        ),
+        if (_error != null) ...[
           const SizedBox(height: 12),
-          AddressAutocompleteField(
-            initialText: together ? widget.household?.oneLineAddress : null,
-            onSelected: (s) => setState(() {
-              _selected = s;
-              if (s != null) _error = null;
-            }),
-          ),
-          if (_error != null) ...[
-            const SizedBox(height: 12),
-            Text(_error!, style: TextStyle(color: colors.terracotta)),
-          ],
-          const SizedBox(height: 20),
-          SizedBox(
-            width: double.infinity,
-            child: FilledButton(
-              onPressed: _saving ? null : _save,
-              child: _saving
-                  ? const SizedBox(
-                      height: 20,
-                      width: 20,
-                      child: CircularProgressIndicator(strokeWidth: 2),
-                    )
-                  : const Text('Enregistrer'),
-            ),
-          ),
+          Text(_error!, style: TextStyle(color: colors.terracotta)),
         ],
-      ),
+        const SizedBox(height: 20),
+        SizedBox(
+          width: double.infinity,
+          child: FilledButton(
+            onPressed: _saving ? null : _save,
+            child: _saving
+                ? const SizedBox(
+                    height: 20,
+                    width: 20,
+                    child: CircularProgressIndicator(strokeWidth: 2),
+                  )
+                : const Text('Enregistrer'),
+          ),
+        ),
+      ],
     );
   }
 }

@@ -7,18 +7,24 @@ import 'package:familydirectory/infrastructure/providers/app.providers.dart';
 import 'package:familydirectory/ui/theme/app_colors.dart';
 import 'package:familydirectory/ui/widgets/address_autocomplete_field.dart';
 import 'package:familydirectory/ui/widgets/date_field.dart';
+import 'package:familydirectory/ui/widgets/tribu_sheet.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 /// Bottom sheet d'édition d'une fiche (BRIEF §11.4) avec bloc Foyer.
 /// Édition seule : l'ajout de membres est réservé aux admins (hors app mobile).
-Future<void> showPersonEditSheet(BuildContext context, WidgetRef ref, {required Person existing}) {
+Future<void> showPersonEditSheet(
+  BuildContext context,
+  WidgetRef ref, {
+  required Person existing,
+}) {
   return showModalBottomSheet<void>(
     context: context,
     isScrollControlled: true,
-    showDragHandle: true,
     builder: (sheetContext) => Padding(
-      padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(sheetContext).bottom),
+      padding: EdgeInsets.only(
+        bottom: MediaQuery.viewInsetsOf(sheetContext).bottom,
+      ),
       child: _PersonEditSheet(existing: existing),
     ),
   );
@@ -90,7 +96,10 @@ class _PersonEditSheetState extends ConsumerState<_PersonEditSheet> {
         mode: mode,
       );
       if (_ownAddress && _address != null) {
-        await householdService.create(_household(widget.existing.id, _address!), mode: mode);
+        await householdService.create(
+          _household(widget.existing.id, _address!),
+          mode: mode,
+        );
       }
       ref.invalidate(egocentricViewProvider);
       if (mounted) Navigator.of(context).pop();
@@ -105,14 +114,14 @@ class _PersonEditSheetState extends ConsumerState<_PersonEditSheet> {
   }
 
   NewHousehold _household(String personId, AddressSuggestion a) => NewHousehold(
-        addressLine1: a.addressLine1,
-        postalCode: a.postalCode,
-        city: a.city,
-        country: a.country,
-        latitude: a.latitude,
-        longitude: a.longitude,
-        assignPersonId: personId,
-      );
+    addressLine1: a.addressLine1,
+    postalCode: a.postalCode,
+    city: a.city,
+    country: a.country,
+    latitude: a.latitude,
+    longitude: a.longitude,
+    assignPersonId: personId,
+  );
 
   /// La personne partage-t-elle le foyer d'un de ses parents ? Le switch
   /// « A sa propre adresse » n'a de sens que dans ce cas (pour l'en sortir).
@@ -124,94 +133,102 @@ class _PersonEditSheetState extends ConsumerState<_PersonEditSheet> {
         .where((l) => l.childId == widget.existing.id)
         .map((l) => l.parentId)
         .toSet();
-    return view.persons.any((p) => parentIds.contains(p.id) && p.householdId == hid);
+    return view.persons.any(
+      (p) => parentIds.contains(p.id) && p.householdId == hid,
+    );
   }
 
   @override
   Widget build(BuildContext context) {
     final colors = context.appColors;
     final showOwnAddress = _livesWithParents();
-    return SingleChildScrollView(
-      padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            'Modifier la fiche',
-            style: Theme.of(context).textTheme.titleLarge,
+    return TribuSheet(
+      title: 'Modifier la fiche',
+      children: [
+        TextField(
+          controller: _first,
+          decoration: const InputDecoration(
+            labelText: 'Prénom',
+            border: OutlineInputBorder(),
           ),
+        ),
+        const SizedBox(height: 12),
+        TextField(
+          controller: _last,
+          decoration: const InputDecoration(
+            labelText: 'Nom',
+            border: OutlineInputBorder(),
+          ),
+        ),
+        const SizedBox(height: 12),
+        DropdownButtonFormField<Gender>(
+          initialValue: _gender,
+          decoration: const InputDecoration(
+            labelText: 'Genre',
+            border: OutlineInputBorder(),
+          ),
+          items: const [
+            DropdownMenuItem(value: Gender.female, child: Text('Femme')),
+            DropdownMenuItem(value: Gender.male, child: Text('Homme')),
+            DropdownMenuItem(value: Gender.other, child: Text('Autre')),
+            DropdownMenuItem(value: Gender.unknown, child: Text('Non précisé')),
+          ],
+          onChanged: (g) => setState(() => _gender = g ?? Gender.unknown),
+        ),
+        const SizedBox(height: 12),
+        DateField(
+          label: 'Date de naissance',
+          value: _birthDate,
+          onChanged: (d) => setState(() => _birthDate = d),
+        ),
+        const SizedBox(height: 12),
+        TextField(
+          controller: _phone,
+          keyboardType: TextInputType.phone,
+          decoration: const InputDecoration(
+            labelText: 'Téléphone (optionnel)',
+            hintText: '+33…',
+            border: OutlineInputBorder(),
+          ),
+        ),
+        if (showOwnAddress) ...[
           const SizedBox(height: 16),
-          TextField(
-            controller: _first,
-            decoration: const InputDecoration(labelText: 'Prénom', border: OutlineInputBorder()),
-          ),
-          const SizedBox(height: 12),
-          TextField(
-            controller: _last,
-            decoration: const InputDecoration(labelText: 'Nom', border: OutlineInputBorder()),
-          ),
-          const SizedBox(height: 12),
-          DropdownButtonFormField<Gender>(
-            initialValue: _gender,
-            decoration: const InputDecoration(labelText: 'Genre', border: OutlineInputBorder()),
-            items: const [
-              DropdownMenuItem(value: Gender.female, child: Text('Femme')),
-              DropdownMenuItem(value: Gender.male, child: Text('Homme')),
-              DropdownMenuItem(value: Gender.other, child: Text('Autre')),
-              DropdownMenuItem(value: Gender.unknown, child: Text('Non précisé')),
-            ],
-            onChanged: (g) => setState(() => _gender = g ?? Gender.unknown),
-          ),
-          const SizedBox(height: 12),
-          DateField(
-            label: 'Date de naissance',
-            value: _birthDate,
-            onChanged: (d) => setState(() => _birthDate = d),
-          ),
-          const SizedBox(height: 12),
-          TextField(
-            controller: _phone,
-            keyboardType: TextInputType.phone,
-            decoration: const InputDecoration(
-              labelText: 'Téléphone (optionnel)',
-              hintText: '+33…',
-              border: OutlineInputBorder(),
+          SwitchListTile(
+            contentPadding: EdgeInsets.zero,
+            title: const Text('A sa propre adresse'),
+            subtitle: Text(
+              _ownAddress
+                  ? 'Renseigne l’adresse du foyer'
+                  : 'Sinon : vit chez ses parents',
+              style: TextStyle(color: colors.textMuted, fontSize: 12),
             ),
+            value: _ownAddress,
+            onChanged: (v) => setState(() => _ownAddress = v),
           ),
-          if (showOwnAddress) ...[
-            const SizedBox(height: 16),
-            SwitchListTile(
-              contentPadding: EdgeInsets.zero,
-              title: const Text('A sa propre adresse'),
-              subtitle: Text(
-                _ownAddress ? 'Renseigne l’adresse du foyer' : 'Sinon : vit chez ses parents',
-                style: TextStyle(color: colors.textMuted, fontSize: 12),
-              ),
-              value: _ownAddress,
-              onChanged: (v) => setState(() => _ownAddress = v),
+          if (_ownAddress)
+            AddressAutocompleteField(
+              onSelected: (s) => setState(() => _address = s),
             ),
-            if (_ownAddress)
-              AddressAutocompleteField(
-                onSelected: (s) => setState(() => _address = s),
-              ),
-          ],
-          if (_error != null) ...[
-            const SizedBox(height: 12),
-            Text(_error!, style: TextStyle(color: colors.terracotta)),
-          ],
-          const SizedBox(height: 20),
-          SizedBox(
-            width: double.infinity,
-            child: FilledButton(
-              onPressed: _saving ? null : _save,
-              child: _saving
-                  ? const SizedBox(height: 20, width: 20, child: CircularProgressIndicator(strokeWidth: 2))
-                  : const Text('Enregistrer'),
-            ),
-          ),
         ],
-      ),
+        if (_error != null) ...[
+          const SizedBox(height: 12),
+          Text(_error!, style: TextStyle(color: colors.terracotta)),
+        ],
+        const SizedBox(height: 20),
+        SizedBox(
+          width: double.infinity,
+          child: FilledButton(
+            onPressed: _saving ? null : _save,
+            child: _saving
+                ? const SizedBox(
+                    height: 20,
+                    width: 20,
+                    child: CircularProgressIndicator(strokeWidth: 2),
+                  )
+                : const Text('Enregistrer'),
+          ),
+        ),
+      ],
     );
   }
 }
