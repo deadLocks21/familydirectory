@@ -4,4 +4,9 @@
          to allow setting breakpoints, to provide hot reload, etc.
     -->
     <uses-permission android:name="android.permission.INTERNET"/>
+    <!-- Depuis l'API 28, Android refuse le HTTP en clair. En dev, l'API tourne
+         en http sur la machine hôte (jointe via `adb reverse`), d'où cette
+         autorisation — placée dans le manifeste *debug* seulement, elle ne peut
+         donc pas se retrouver dans un build release. -->
+    <application android:usesCleartextTraffic="true"/>
 </manifest>
