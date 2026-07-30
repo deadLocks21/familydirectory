@@ -30,6 +30,13 @@
 	     directement aux testeurs, sans clic manuel dans App Store Connect. -->
 	<key>ITSAppUsesNonExemptEncryption</key>
 	<false/>
+	<!-- Schémas que l'app est autorisée à interroger/ouvrir. `webcal` sert à
+	     l'abonnement au flux d'anniversaires : iOS ouvre alors la feuille
+	     d'abonnement du Calendrier (BRIEF §6.6). -->
+	<key>LSApplicationQueriesSchemes</key>
+	<array>
+		<string>webcal</string>
+	</array>
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
 	<key>UIApplicationSceneManifest</key>

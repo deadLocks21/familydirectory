@@ -45,5 +45,12 @@
             <action android:name="android.intent.action.PROCESS_TEXT"/>
             <data android:mimeType="text/plain"/>
         </intent>
+        <!-- Requis depuis Android 11 (package visibility) pour que url_launcher
+             puisse résoudre un navigateur : sans ça, l'ouverture du formulaire
+             d'ajout d'agenda Google échoue silencieusement (BRIEF §6.6). -->
+        <intent>
+            <action android:name="android.intent.action.VIEW"/>
+            <data android:scheme="https"/>
+        </intent>
     </queries>
 </manifest>

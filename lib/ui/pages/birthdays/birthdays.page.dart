@@ -1,11 +1,14 @@
 import 'package:familydirectory/core/application/dtos/birthday.dto.dart';
 import 'package:familydirectory/core/domain/services/calendar.repository.dart';
 import 'package:familydirectory/infrastructure/api/providers/data.providers.dart';
+import 'package:familydirectory/ui/pages/birthdays/calendar_subscription.dart';
 import 'package:familydirectory/ui/theme/app_colors.dart';
 import 'package:familydirectory/ui/widgets/person_avatar.dart';
+import 'package:flutter/foundation.dart' show defaultTargetPlatform, kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 class BirthdaysPage extends ConsumerWidget {
   const BirthdaysPage({super.key});
@@ -86,6 +89,10 @@ class _SubscribeCard extends ConsumerStatefulWidget {
 class _SubscribeCardState extends ConsumerState<_SubscribeCard> {
   CalendarFeed? _feed;
   bool _loading = false;
+  bool _subscribing = false;
+
+  CalendarSubscriptionMode get _mode =>
+      calendarSubscriptionMode(platform: defaultTargetPlatform, isWeb: kIsWeb);
 
   Future<void> _load() async {
     setState(() => _loading = true);
@@ -95,6 +102,41 @@ class _SubscribeCardState extends ConsumerState<_SubscribeCard> {
     } catch (_) {
     } finally {
       if (mounted) setState(() => _loading = false);
+    }
+  }
+
+  void _snack(String message) {
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(message)));
+  }
+
+  void _copy(CalendarFeed feed) {
+    Clipboard.setData(ClipboardData(text: feed.webcalUrl));
+    _snack('Lien copié — colle-le dans ton agenda.');
+  }
+
+  /// Ouvre l'abonnement. Si aucune app ne sait gérer l'URL, on retombe sur le
+  /// copier-coller plutôt que d'échouer sans rien dire.
+  Future<void> _subscribe(CalendarFeed feed) async {
+    setState(() => _subscribing = true);
+    try {
+      final opened = await launchUrl(
+        calendarSubscriptionUri(feed, _mode),
+        mode: LaunchMode.externalApplication,
+      );
+      if (!opened && mounted) _copy(feed);
+    } catch (_) {
+      if (mounted) _copy(feed);
+    } finally {
+      if (mounted) setState(() => _subscribing = false);
+    }
+  }
+
+  Future<void> _rotate() async {
+    try {
+      final feed = await ref.read(calendarServiceProvider).rotate();
+      if (mounted) setState(() => _feed = feed);
+    } catch (_) {
+      if (mounted) _snack('Impossible de régénérer le lien. Réessaie plus tard.');
     }
   }
 
@@ -128,28 +170,33 @@ class _SubscribeCardState extends ConsumerState<_SubscribeCard> {
             else ...[
               SelectableText(_feed!.webcalUrl, style: TextStyle(color: colors.onAccentSoft, fontSize: 12)),
               const SizedBox(height: 8),
-              Row(
+              // Wrap plutôt que Row : trois actions ne tiennent pas sur une ligne
+              // sur un écran étroit.
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                crossAxisAlignment: WrapCrossAlignment.center,
                 children: [
                   FilledButton.icon(
-                    onPressed: () {
-                      Clipboard.setData(ClipboardData(text: _feed!.webcalUrl));
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        const SnackBar(content: Text('Lien copié — colle-le dans ton agenda.')),
-                      );
-                    },
+                    onPressed: _subscribing ? null : () => _subscribe(_feed!),
+                    icon: const Icon(Icons.event_available_outlined),
+                    label: Text(calendarSubscriptionLabel(_mode)),
+                  ),
+                  OutlinedButton.icon(
+                    onPressed: () => _copy(_feed!),
                     icon: const Icon(Icons.copy),
                     label: const Text('Copier'),
                   ),
-                  const SizedBox(width: 8),
-                  TextButton(
-                    onPressed: () async {
-                      final feed = await ref.read(calendarServiceProvider).rotate();
-                      if (mounted) setState(() => _feed = feed);
-                    },
-                    child: const Text('Régénérer'),
-                  ),
+                  TextButton(onPressed: _rotate, child: const Text('Régénérer')),
                 ],
               ),
+              if (calendarSubscriptionHint(_mode) case final hint?) ...[
+                const SizedBox(height: 8),
+                Text(
+                  hint,
+                  style: TextStyle(color: colors.onAccentSoft, fontSize: 12),
+                ),
+              ],
             ],
           ],
         ),
