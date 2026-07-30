@@ -168,13 +168,116 @@ class _SubscribeCardState extends ConsumerState<_SubscribeCard> {
     }
   }
 
-  Future<void> _rotate() async {
+  /// Régénérer casse définitivement tous les abonnements en cours, et l'échec
+  /// est invisible : un agenda abonné à une URL morte n'affiche pas d'erreur,
+  /// il cesse simplement de se mettre à jour. D'où la confirmation, qui énonce
+  /// la conséquence plutôt que de demander « es-tu sûr ? ».
+  Future<void> _confirmRotate() async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('Régénérer le lien ?'),
+        content: const Text(
+          "L'ancien lien cessera aussitôt de fonctionner. Les agendas qui y sont "
+          "déjà abonnés — le tien, et ceux à qui tu l'aurais transmis — arrêteront "
+          "de se mettre à jour, sans afficher d'erreur. Il faudra se réabonner "
+          "avec le nouveau lien.",
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(false),
+            child: const Text('Annuler'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(dialogContext).pop(true),
+            child: const Text('Régénérer'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !mounted) return;
+
     try {
       final feed = await ref.read(calendarServiceProvider).rotate();
-      if (mounted) setState(() => _feed = feed);
+      if (mounted) {
+        setState(() => _feed = feed);
+        _snack('Nouveau lien créé. Réabonne ton agenda.');
+      }
     } catch (_) {
       if (mounted) _snack('Impossible de régénérer le lien. Réessaie plus tard.');
     }
+  }
+
+  /// Les deux gestes côte à côte, l'emphase allant à celui qui mène au bout le
+  /// plus vite ici. Le secondaire porte une bordure explicite : celle d'un
+  /// `OutlinedButton` par défaut se fond dans le fond `accentSoft` de la carte,
+  /// au point de le faire passer pour un titre plutôt que pour un bouton.
+  Widget _actionRow(AppColors colors) {
+    final primary = calendarPrimaryAction(platform: defaultTargetPlatform, isWeb: kIsWeb);
+
+    // `Flexible` + ellipsis plutôt que les constructeurs `.icon` : à deux
+    // boutons côte à côte, un libellé un peu long ferait déborder la ligne au
+    // lieu de se réduire. Ici il rétrécit, sans jamais casser la mise en page.
+    Widget content(IconData icon, String label) => Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Icon(icon, size: 18),
+        const SizedBox(width: 6),
+        Flexible(child: Text(label, maxLines: 1, overflow: TextOverflow.ellipsis)),
+      ],
+    );
+
+    Widget filled(IconData icon, String label, VoidCallback? onPressed) => FilledButton(
+      onPressed: onPressed,
+      style: FilledButton.styleFrom(
+        padding: const EdgeInsets.symmetric(horizontal: 12),
+        textStyle: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
+      ),
+      child: content(icon, label),
+    );
+
+    Widget outlined(IconData icon, String label, VoidCallback? onPressed) => OutlinedButton(
+      onPressed: onPressed,
+      style: OutlinedButton.styleFrom(
+        padding: const EdgeInsets.symmetric(horizontal: 12),
+        textStyle: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
+        foregroundColor: colors.onAccentSoft,
+        side: BorderSide(color: colors.onAccentSoft.withValues(alpha: 0.5)),
+      ),
+      child: content(icon, label),
+    );
+
+    final subscribeLabel = calendarSubscriptionLabel(_mode);
+    final subscribeIcon = _mode == CalendarSubscriptionMode.webcal
+        ? Icons.event_available_outlined
+        : Icons.help_outline;
+    final onSubscribe = _subscribing ? null : () => _subscribe(_feed!);
+    final isSubscribePrimary = primary == CalendarPrimaryAction.subscribe;
+
+    final subscribe = isSubscribePrimary
+        ? filled(subscribeIcon, subscribeLabel, onSubscribe)
+        : outlined(subscribeIcon, subscribeLabel, onSubscribe);
+    final email = isSubscribePrimary
+        ? outlined(Icons.mail_outline, calendarEmailLabel, _emailInstructions)
+        : filled(Icons.mail_outline, calendarEmailLabel, _emailInstructions);
+
+    // Le geste mis en avant vient en premier dans l'ordre de lecture, et prend
+    // la largeur restante. Deux moitiés égales gaspillaient : le libellé court
+    // gardait de la place inutilisée pendant que le long se faisait tronquer.
+    // Ici le secondaire prend ce qu'il lui faut, le primaire absorbe le reste —
+    // ce qui renforce la hiérarchie au passage.
+    final children = isSubscribePrimary ? [subscribe, email] : [email, subscribe];
+    return Row(
+      children: [
+        Expanded(child: children[0]),
+        const SizedBox(width: 8),
+        // `flex: 0` : le secondaire sort du partage et se dimensionne sur son
+        // contenu, tout en restant borné par la largeur restante (le libellé
+        // s'abrège au lieu de déborder). Un `Flexible` ordinaire aurait repris
+        // une moitié, ce qui est précisément le gaspillage qu'on corrige.
+        Flexible(flex: 0, child: children[1]),
+      ],
+    );
   }
 
   @override
@@ -205,33 +308,11 @@ class _SubscribeCardState extends ConsumerState<_SubscribeCard> {
                 label: const Text('Obtenir le lien'),
               )
             else ...[
-              SelectableText(_feed!.webcalUrl, style: TextStyle(color: colors.onAccentSoft, fontSize: 12)),
-              const SizedBox(height: 8),
-              // Wrap plutôt que Row : trois actions ne tiennent pas sur une ligne
-              // sur un écran étroit.
-              Wrap(
-                spacing: 8,
-                runSpacing: 8,
-                crossAxisAlignment: WrapCrossAlignment.center,
-                children: [
-                  FilledButton.icon(
-                    onPressed: _subscribing ? null : () => _subscribe(_feed!),
-                    icon: const Icon(Icons.event_available_outlined),
-                    label: Text(calendarSubscriptionLabel(_mode)),
-                  ),
-                  OutlinedButton.icon(
-                    onPressed: _emailInstructions,
-                    icon: const Icon(Icons.mail_outline),
-                    label: const Text('Recevoir par mail'),
-                  ),
-                  OutlinedButton.icon(
-                    onPressed: () => _copy(_feed!),
-                    icon: const Icon(Icons.copy),
-                    label: const Text('Copier'),
-                  ),
-                  TextButton(onPressed: _rotate, child: const Text('Régénérer')),
-                ],
-              ),
+              // Les gestes d'abord, le lien brut ensuite : c'est un détail
+              // technique que la plupart des gens n'auront jamais à regarder.
+              // Côte à côte, et l'emphase va à celui qui mène au bout le plus
+              // vite depuis cette plateforme.
+              _actionRow(colors),
               if (calendarSubscriptionHint(_mode) case final hint?) ...[
                 const SizedBox(height: 8),
                 Text(
@@ -239,6 +320,31 @@ class _SubscribeCardState extends ConsumerState<_SubscribeCard> {
                   style: TextStyle(color: colors.onAccentSoft, fontSize: 12),
                 ),
               ],
+              const SizedBox(height: 16),
+              Divider(color: colors.onAccentSoft.withValues(alpha: 0.2), height: 1),
+              const SizedBox(height: 12),
+              _LinkField(url: _feed!.webcalUrl, onTap: () => _copy(_feed!)),
+              const SizedBox(height: 8),
+              // L'avertissement et son remède au même endroit : on lit que le
+              // lien est secret, et le recours est juste en dessous. Un vrai
+              // bouton plutôt qu'un fragment de texte cliquable — dans un
+              // paragraphe de 12 px, la cible aurait été trop petite pour une
+              // action qu'on ne déclenche qu'en situation de fuite.
+              Text(
+                "Ce lien est secret : qui l'a peut voir ces anniversaires.",
+                style: TextStyle(color: colors.onAccentSoft, fontSize: 12),
+              ),
+              TextButton(
+                onPressed: _confirmRotate,
+                style: TextButton.styleFrom(
+                  padding: const EdgeInsets.symmetric(vertical: 4),
+                  minimumSize: const Size(0, 40),
+                  tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                  alignment: Alignment.centerLeft,
+                  textStyle: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700),
+                ),
+                child: const Text('Il a fuité ? Régénérer le lien'),
+              ),
             ],
           ],
         ),
@@ -318,6 +424,49 @@ class _EmailDialogState extends State<_EmailDialog> {
         TextButton(onPressed: () => Navigator.of(context).pop(), child: const Text('Annuler')),
         FilledButton(onPressed: _submit, child: const Text('Envoyer')),
       ],
+    );
+  }
+}
+
+/// Le lien, tapotable pour le copier. L'icône porte l'affordance : sans elle,
+/// rien ne dirait qu'un bloc de texte réagit au toucher.
+class _LinkField extends StatelessWidget {
+  final String url;
+  final VoidCallback onTap;
+  const _LinkField({required this.url, required this.onTap});
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.appColors;
+    return Semantics(
+      button: true,
+      label: 'Copier le lien de ton agenda',
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(10),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 12),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.center,
+            children: [
+              Expanded(
+                child: Text(
+                  url,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    color: colors.onAccentSoft,
+                    fontSize: 12,
+                    fontFamily: 'monospace',
+                  ),
+                ),
+              ),
+              const SizedBox(width: 8),
+              Icon(Icons.copy, size: 18, color: colors.onAccentSoft),
+            ],
+          ),
+        ),
+      ),
     );
   }
 }

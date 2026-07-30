@@ -99,4 +99,30 @@ void main() {
       expect(validateEmail('${'a' * 250}@exemple.fr'), isNotNull);
     });
   });
+
+  group("emphase de l'action", () {
+    test('iOS : le tap direct prime, rien ne fait mieux', () {
+      expect(
+        calendarPrimaryAction(platform: TargetPlatform.iOS, isWeb: false),
+        CalendarPrimaryAction.subscribe,
+      );
+    });
+
+    test("Android : l'envoi par mail prime", () {
+      // L'appli mobile Google Agenda ne sait pas s'abonner à une URL : le
+      // chemin réel passe par un ordinateur, donc se l'envoyer va plus vite
+      // que d'ouvrir des instructions qu'on ne pourra pas suivre ici.
+      expect(
+        calendarPrimaryAction(platform: TargetPlatform.android, isWeb: false),
+        CalendarPrimaryAction.email,
+      );
+    });
+
+    test('web : la page prime, on est déjà là où ça marche', () {
+      expect(
+        calendarPrimaryAction(platform: TargetPlatform.android, isWeb: true),
+        CalendarPrimaryAction.subscribe,
+      );
+    });
+  });
 }

@@ -79,10 +79,46 @@ CalendarLaunchPlan calendarLaunchPlan({
   return CalendarLaunchPlan(uri: page, launchMode: LaunchMode.inAppBrowserView);
 }
 
+/// Libellés très courts, et ce n'est pas un choix de style : côte à côte sur un
+/// écran de téléphone, chaque bouton ne dispose que d'une centaine de pixels de
+/// texte une fois l'icône posée. Un mot plus long serait tronqué. Le titre de la
+/// carte et l'explication en dessous portent le contexte que le mot seul omet.
 String calendarSubscriptionLabel(CalendarSubscriptionMode mode) => switch (mode) {
-  CalendarSubscriptionMode.webcal => 'Ajouter à mon agenda',
-  CalendarSubscriptionMode.helpPage => "Comment l'ajouter",
+  CalendarSubscriptionMode.webcal => 'Ajouter',
+  CalendarSubscriptionMode.helpPage => 'Aide',
 };
+
+const String calendarEmailLabel = 'Par mail';
+
+/// Laquelle des deux actions mérite l'emphase visuelle.
+///
+/// Ce n'est pas la même selon l'endroit d'où on regarde : ce qui compte, c'est
+/// quel geste mène réellement au bout le plus vite.
+enum CalendarPrimaryAction {
+  /// Déclencher l'abonnement (ou ouvrir la page qui explique comment).
+  subscribe,
+
+  /// Se faire envoyer les instructions pour finir ailleurs.
+  email,
+}
+
+CalendarPrimaryAction calendarPrimaryAction({
+  required TargetPlatform platform,
+  required bool isWeb,
+}) {
+  // iOS/macOS : un tap suffit, rien ne peut faire mieux.
+  if (calendarSubscriptionMode(platform: platform, isWeb: isWeb) ==
+      CalendarSubscriptionMode.webcal) {
+    return CalendarPrimaryAction.subscribe;
+  }
+  // Web : on est déjà sur un navigateur, souvent sur un ordinateur — donc là où
+  // Google accepte enfin l'ajout par URL. La page est le chemin direct.
+  if (isWeb) return CalendarPrimaryAction.subscribe;
+  // Android : le chemin réel passe par un ordinateur, puisque l'appli mobile
+  // Google Agenda ne sait pas s'abonner. Se l'envoyer est le geste le plus
+  // efficace, la page ne venant qu'en second.
+  return CalendarPrimaryAction.email;
+}
 
 /// Validation d'adresse avant l'envoi des instructions.
 ///
