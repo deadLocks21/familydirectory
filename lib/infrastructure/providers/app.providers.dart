@@ -33,3 +33,17 @@ class AdminModeController extends _$AdminModeController {
   void toggle() =>
       state = state == AdminMode.normal ? AdminMode.superView : AdminMode.normal;
 }
+
+/// Le bandeau qui rappelle au super admin que sa portée est bornée.
+///
+/// `keepAlive` pour que le renvoi survive à la navigation : le rouvrir à chaque
+/// retour sur l'écran serait le vrai défaut. Il repart en revanche au
+/// redémarrage de l'app — le rappel reste utile une fois par session, puisqu'il
+/// explique les refus d'action hors voisinage.
+@Riverpod(keepAlive: true)
+class AdminBannerDismissed extends _$AdminBannerDismissed {
+  @override
+  bool build() => false;
+
+  void dismiss() => state = true;
+}

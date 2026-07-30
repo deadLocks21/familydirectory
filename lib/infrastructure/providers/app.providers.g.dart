@@ -284,3 +284,82 @@ abstract class _$AdminModeController extends $Notifier<AdminMode> {
     element.handleCreate(ref, build);
   }
 }
+
+/// Le bandeau qui rappelle au super admin que sa portée est bornée.
+///
+/// `keepAlive` pour que le renvoi survive à la navigation : le rouvrir à chaque
+/// retour sur l'écran serait le vrai défaut. Il ne survit pas au redémarrage,
+/// et un rappel reste à un tap dans l'en-tête — l'information n'est pas perdue,
+/// juste rangée.
+
+@ProviderFor(AdminBannerDismissed)
+final adminBannerDismissedProvider = AdminBannerDismissedProvider._();
+
+/// Le bandeau qui rappelle au super admin que sa portée est bornée.
+///
+/// `keepAlive` pour que le renvoi survive à la navigation : le rouvrir à chaque
+/// retour sur l'écran serait le vrai défaut. Il ne survit pas au redémarrage,
+/// et un rappel reste à un tap dans l'en-tête — l'information n'est pas perdue,
+/// juste rangée.
+final class AdminBannerDismissedProvider
+    extends $NotifierProvider<AdminBannerDismissed, bool> {
+  /// Le bandeau qui rappelle au super admin que sa portée est bornée.
+  ///
+  /// `keepAlive` pour que le renvoi survive à la navigation : le rouvrir à chaque
+  /// retour sur l'écran serait le vrai défaut. Il ne survit pas au redémarrage,
+  /// et un rappel reste à un tap dans l'en-tête — l'information n'est pas perdue,
+  /// juste rangée.
+  AdminBannerDismissedProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'adminBannerDismissedProvider',
+        isAutoDispose: false,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$adminBannerDismissedHash();
+
+  @$internal
+  @override
+  AdminBannerDismissed create() => AdminBannerDismissed();
+
+  /// {@macro riverpod.override_with_value}
+  Override overrideWithValue(bool value) {
+    return $ProviderOverride(
+      origin: this,
+      providerOverride: $SyncValueProvider<bool>(value),
+    );
+  }
+}
+
+String _$adminBannerDismissedHash() =>
+    r'9c71c7c8afde413af5acf846638d28df8b267ba2';
+
+/// Le bandeau qui rappelle au super admin que sa portée est bornée.
+///
+/// `keepAlive` pour que le renvoi survive à la navigation : le rouvrir à chaque
+/// retour sur l'écran serait le vrai défaut. Il ne survit pas au redémarrage,
+/// et un rappel reste à un tap dans l'en-tête — l'information n'est pas perdue,
+/// juste rangée.
+
+abstract class _$AdminBannerDismissed extends $Notifier<bool> {
+  bool build();
+  @$mustCallSuper
+  @override
+  void runBuild() {
+    final ref = this.ref as $Ref<bool, bool>;
+    final element =
+        ref.element
+            as $ClassProviderElement<
+              AnyNotifier<bool, bool>,
+              bool,
+              Object?,
+              Object?
+            >;
+    element.handleCreate(ref, build);
+  }
+}

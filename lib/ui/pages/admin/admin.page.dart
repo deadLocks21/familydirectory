@@ -47,6 +47,10 @@ class _AdminPageState extends ConsumerState<AdminPage> {
       _ => null,
     };
     final isSuperAdmin = me?.role == Role.superAdmin;
+    // Un super admin en mode « normal » prévisualise l'expérience bornée : ses
+    // actions hors voisinage échoueront, d'où le rappel.
+    final bounded = isSuperAdmin && mode == AdminMode.normal;
+    final bannerDismissed = ref.watch(adminBannerDismissedProvider);
 
     return Scaffold(
       appBar: AppBar(
@@ -70,15 +74,37 @@ class _AdminPageState extends ConsumerState<AdminPage> {
           : null,
       body: Column(
         children: [
-          if (isSuperAdmin && mode == AdminMode.normal)
+          if (bounded && !bannerDismissed)
             Container(
               width: double.infinity,
               color: colors.accentSoft,
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-              child: Text(
-                'Mode « admin normal » : tu ne vois et ne modifies que ton voisinage. '
-                'Active le mode super admin dans Réglages pour agir partout.',
-                style: TextStyle(color: colors.onAccentSoft, fontSize: 12),
+              padding: const EdgeInsets.fromLTRB(16, 4, 4, 4),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Expanded(
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 8),
+                      child: Text(
+                        'Mode « admin normal » : tu ne vois et ne modifies que ton voisinage. '
+                        'Active le mode super admin dans Réglages pour agir partout.',
+                        style: TextStyle(
+                          color: colors.onAccentSoft,
+                          fontSize: 12,
+                        ),
+                      ),
+                    ),
+                  ),
+                  IconButton(
+                    tooltip: 'Masquer ce rappel',
+                    visualDensity: VisualDensity.compact,
+                    iconSize: 18,
+                    color: colors.onAccentSoft,
+                    icon: const Icon(Icons.close),
+                    onPressed: () =>
+                        ref.read(adminBannerDismissedProvider.notifier).dismiss(),
+                  ),
+                ],
               ),
             ),
           Padding(

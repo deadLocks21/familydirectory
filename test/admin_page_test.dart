@@ -79,6 +79,50 @@ void main() {
     expect(find.textContaining('Mode « admin normal »'), findsNothing);
   });
 
+  testWidgets('le bandeau de portée se masque', (tester) async {
+    await _pumpAuthenticated(tester, const AdminPage());
+
+    expect(find.textContaining('Mode « admin normal »'), findsOneWidget);
+
+    await tester.tap(find.byTooltip('Masquer ce rappel'));
+    await tester.pump();
+
+    expect(find.textContaining('Mode « admin normal »'), findsNothing);
+    // Masqué veut dire masqué : pas de pastille de rappel dans l'en-tête.
+    expect(find.byIcon(Icons.info_outline), findsNothing);
+  });
+
+  testWidgets('le renvoi du bandeau survit à la navigation', (tester) async {
+    final container = await _pumpAuthenticated(tester, const AdminPage());
+    await tester.tap(find.byTooltip('Masquer ce rappel'));
+    await tester.pump();
+
+    // On quitte l'écran et on y revient : le bandeau ne doit pas resurgir.
+    await tester.pumpWidget(
+      UncontrolledProviderScope(
+        container: container,
+        child: MaterialApp(
+          theme: AppThemeData.buildLightTheme(),
+          home: const SizedBox.shrink(),
+        ),
+      ),
+    );
+    await tester.pump();
+    await tester.pumpWidget(
+      UncontrolledProviderScope(
+        container: container,
+        child: MaterialApp(
+          theme: AppThemeData.buildLightTheme(),
+          home: const AdminPage(),
+        ),
+      ),
+    );
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 200));
+
+    expect(find.textContaining('Mode « admin normal »'), findsNothing);
+  });
+
   testWidgets('les actions par personne s’ouvrent depuis la liste', (tester) async {
     await _pumpAuthenticated(tester, const AdminPage());
 
