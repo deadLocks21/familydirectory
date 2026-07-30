@@ -14,12 +14,25 @@ class InMemoryLinksRepository implements LinksRepository {
   Future<void> linkParentChild({
     required String parentId,
     required String childId,
+    ParentKind kind = ParentKind.biological,
     required AdminMode mode,
   }) async {
     _backend.addParentChild(
-      ParentChild(id: const Uuid().v4(), parentId: parentId, childId: childId),
+      ParentChild(
+        id: const Uuid().v4(),
+        parentId: parentId,
+        childId: childId,
+        kind: kind,
+      ),
     );
   }
+
+  @override
+  Future<void> updateParentChild(
+    String id,
+    ParentKind kind, {
+    required AdminMode mode,
+  }) async => _backend.updateParentChild(id, kind);
 
   @override
   Future<void> linkUnion({
@@ -32,13 +45,17 @@ class InMemoryLinksRepository implements LinksRepository {
   }
 
   @override
-  Future<void> updateUnion(String id, UnionPatch patch, {required AdminMode mode}) async =>
-      _backend.updateUnion(id, patch);
+  Future<void> updateUnion(
+    String id,
+    UnionPatch patch, {
+    required AdminMode mode,
+  }) async => _backend.updateUnion(id, patch);
 
   @override
   Future<void> deleteParentChild(String id, {required AdminMode mode}) async =>
       _backend.deleteParentChild(id);
 
   @override
-  Future<void> deleteUnion(String id, {required AdminMode mode}) async => _backend.deleteUnion(id);
+  Future<void> deleteUnion(String id, {required AdminMode mode}) async =>
+      _backend.deleteUnion(id);
 }

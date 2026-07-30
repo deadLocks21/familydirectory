@@ -15,13 +15,31 @@ class DioLinksRepository implements LinksRepository {
   Future<void> linkParentChild({
     required String parentId,
     required String childId,
+    ParentKind kind = ParentKind.biological,
     required AdminMode mode,
   }) async {
     try {
       await _dio.post<void>(
         '/links/parent-child',
         queryParameters: _modeQuery(mode),
-        data: {'parent_id': parentId, 'child_id': childId},
+        data: {'parent_id': parentId, 'child_id': childId, 'kind': kind.wire},
+      );
+    } on DioException catch (e) {
+      throw mapApiError(e);
+    }
+  }
+
+  @override
+  Future<void> updateParentChild(
+    String id,
+    ParentKind kind, {
+    required AdminMode mode,
+  }) async {
+    try {
+      await _dio.patch<void>(
+        '/links/parent-child/$id',
+        queryParameters: _modeQuery(mode),
+        data: {'kind': kind.wire},
       );
     } on DioException catch (e) {
       throw mapApiError(e);
@@ -39,7 +57,11 @@ class DioLinksRepository implements LinksRepository {
       await _dio.post<void>(
         '/links/union',
         queryParameters: _modeQuery(mode),
-        data: {'person_a_id': personAId, 'person_b_id': personBId, 'status': status.wire},
+        data: {
+          'person_a_id': personAId,
+          'person_b_id': personBId,
+          'status': status.wire,
+        },
       );
     } on DioException catch (e) {
       throw mapApiError(e);
@@ -47,7 +69,11 @@ class DioLinksRepository implements LinksRepository {
   }
 
   @override
-  Future<void> updateUnion(String id, UnionPatch patch, {required AdminMode mode}) async {
+  Future<void> updateUnion(
+    String id,
+    UnionPatch patch, {
+    required AdminMode mode,
+  }) async {
     try {
       await _dio.patch<void>(
         '/links/union/$id',
@@ -62,7 +88,10 @@ class DioLinksRepository implements LinksRepository {
   @override
   Future<void> deleteParentChild(String id, {required AdminMode mode}) async {
     try {
-      await _dio.delete<void>('/links/parent-child/$id', queryParameters: _modeQuery(mode));
+      await _dio.delete<void>(
+        '/links/parent-child/$id',
+        queryParameters: _modeQuery(mode),
+      );
     } on DioException catch (e) {
       throw mapApiError(e);
     }
@@ -71,7 +100,10 @@ class DioLinksRepository implements LinksRepository {
   @override
   Future<void> deleteUnion(String id, {required AdminMode mode}) async {
     try {
-      await _dio.delete<void>('/links/union/$id', queryParameters: _modeQuery(mode));
+      await _dio.delete<void>(
+        '/links/union/$id',
+        queryParameters: _modeQuery(mode),
+      );
     } on DioException catch (e) {
       throw mapApiError(e);
     }

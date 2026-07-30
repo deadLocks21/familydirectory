@@ -9,8 +9,10 @@ enum Gender {
 
   String get wire => name;
 
-  static Gender fromWire(String? value) =>
-      Gender.values.firstWhere((g) => g.name == value, orElse: () => Gender.unknown);
+  static Gender fromWire(String? value) => Gender.values.firstWhere(
+    (g) => g.name == value,
+    orElse: () => Gender.unknown,
+  );
 }
 
 enum Role {
@@ -40,8 +42,10 @@ enum LinkCategory {
   spouse,
   extended;
 
-  static LinkCategory fromWire(String? value) =>
-      LinkCategory.values.firstWhere((c) => c.name == value, orElse: () => LinkCategory.extended);
+  static LinkCategory fromWire(String? value) => LinkCategory.values.firstWhere(
+    (c) => c.name == value,
+    orElse: () => LinkCategory.extended,
+  );
 }
 
 /// Tier de visibilité (BRIEF §8.4) : A = cercle proche, B = famille étendue.
@@ -87,6 +91,28 @@ enum UnionStatus {
     'widowed' => UnionStatus.widowed,
     _ => UnionStatus.partners,
   };
+}
+
+/// Nature d'une filiation. Le modèle la porte depuis toujours ; elle se saisit
+/// à la pose du lien et se corrige après coup (une adoption reconnue plus tard,
+/// une belle-filiation mal renseignée).
+enum ParentKind {
+  biological,
+  adoptive,
+  step;
+
+  String get wire => name;
+
+  String get label => switch (this) {
+    ParentKind.biological => 'Biologique',
+    ParentKind.adoptive => 'Adoptive',
+    ParentKind.step => 'Belle-filiation',
+  };
+
+  static ParentKind fromWire(String? value) => ParentKind.values.firstWhere(
+    (k) => k.name == value,
+    orElse: () => ParentKind.biological,
+  );
 }
 
 /// Type de lien direct posable à la création (BRIEF §6.2).

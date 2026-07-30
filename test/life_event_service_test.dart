@@ -235,6 +235,38 @@ void main() {
       expect(backend.view.parentChild.any((l) => l.id == link.id), isFalse);
     });
 
+    test('la nature d’une filiation se corrige sans casser le lien', () async {
+      final me = backend.me;
+      final link = backend.view.parentChild.firstWhere((l) => l.childId == me.id);
+      expect(link.kind, ParentKind.biological);
+
+      await admin.updateParentChild(link.id, ParentKind.adoptive, mode: mode);
+
+      final after = backend.view.parentChild.firstWhere((l) => l.id == link.id);
+      expect(after.kind, ParentKind.adoptive);
+      // Les extrémités ne bougent pas : c'est une correction, pas un repointage.
+      expect(after.parentId, link.parentId);
+      expect(after.childId, link.childId);
+    });
+
+    test('la nature choisie à la pose est conservée', () async {
+      final me = backend.me;
+      final beauFils = await admin.createPerson(
+        const NewPerson(firstName: 'Beau-fils', lastName: 'Martin'),
+        mode: mode,
+      );
+
+      await admin.linkParentChild(
+        parentId: me.id,
+        childId: beauFils.id,
+        kind: ParentKind.step,
+        mode: mode,
+      );
+
+      final link = backend.view.parentChild.firstWhere((l) => l.childId == beauFils.id);
+      expect(link.kind, ParentKind.step);
+    });
+
     test('le rôle se met à jour', () async {
       final claire = backend.view.persons.firstWhere((p) => p.firstName == 'Claire');
       final updated = await admin.setRole(

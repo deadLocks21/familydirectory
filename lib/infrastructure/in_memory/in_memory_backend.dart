@@ -79,7 +79,8 @@ class InMemoryBackend {
 
   void addParentChild(ParentChild link) => _parentChild.add(link);
 
-  void linkUnion(String a, String b, UnionStatus status) => _unions.add(_union(a, b, status));
+  void linkUnion(String a, String b, UnionStatus status) =>
+      _unions.add(_union(a, b, status));
 
   void updateUnion(String id, UnionPatch patch) {
     final index = _unions.indexWhere((u) => u.id == id);
@@ -95,7 +96,20 @@ class InMemoryBackend {
     );
   }
 
-  void deleteParentChild(String id) => _parentChild.removeWhere((l) => l.id == id);
+  void updateParentChild(String id, ParentKind kind) {
+    final index = _parentChild.indexWhere((l) => l.id == id);
+    if (index == -1) return;
+    final current = _parentChild[index];
+    _parentChild[index] = ParentChild(
+      id: current.id,
+      parentId: current.parentId,
+      childId: current.childId,
+      kind: kind,
+    );
+  }
+
+  void deleteParentChild(String id) =>
+      _parentChild.removeWhere((l) => l.id == id);
 
   void deleteUnion(String id) => _unions.removeWhere((u) => u.id == id);
 
@@ -139,7 +153,9 @@ class InMemoryBackend {
           final coParent = draft.coParent;
           if (coParent != null) _parentChild.add(_pc(coParent.personId, id));
         case LinkType.spouse:
-          _unions.add(_union(link.anchorId, id, link.unionStatus ?? UnionStatus.partners));
+          _unions.add(
+            _union(link.anchorId, id, link.unionStatus ?? UnionStatus.partners),
+          );
       }
     }
     return _selfFromPersonId(id)!;
@@ -165,9 +181,19 @@ class InMemoryBackend {
     for (var i = 0; i < _parentChild.length; i++) {
       final l = _parentChild[i];
       if (l.parentId == sourceId) {
-        _parentChild[i] = ParentChild(id: l.id, parentId: targetId, childId: l.childId, kind: l.kind);
+        _parentChild[i] = ParentChild(
+          id: l.id,
+          parentId: targetId,
+          childId: l.childId,
+          kind: l.kind,
+        );
       } else if (l.childId == sourceId) {
-        _parentChild[i] = ParentChild(id: l.id, parentId: l.parentId, childId: targetId, kind: l.kind);
+        _parentChild[i] = ParentChild(
+          id: l.id,
+          parentId: l.parentId,
+          childId: targetId,
+          kind: l.kind,
+        );
       }
     }
     // Les liens devenus réflexifs ou en double n'ont plus de sens.
@@ -176,7 +202,9 @@ class InMemoryBackend {
       if (l.parentId == l.childId) return true;
       return !seen.add('${l.parentId}>${l.childId}');
     });
-    _unions.removeWhere((u) => u.personAId == sourceId || u.personBId == sourceId);
+    _unions.removeWhere(
+      (u) => u.personAId == sourceId || u.personBId == sourceId,
+    );
     _persons.removeWhere((p) => p.id == sourceId);
   }
 
@@ -219,8 +247,12 @@ class InMemoryBackend {
       postalCode: draft.postalCode,
       city: draft.city,
       country: draft.country,
-      latitude: draft.latitude ?? (index == -1 ? 48.8566 : _households[index].latitude),
-      longitude: draft.longitude ?? (index == -1 ? 2.3522 : _households[index].longitude),
+      latitude:
+          draft.latitude ??
+          (index == -1 ? 48.8566 : _households[index].latitude),
+      longitude:
+          draft.longitude ??
+          (index == -1 ? 2.3522 : _households[index].longitude),
     );
     if (index == -1) {
       _households.add(household);
@@ -231,7 +263,8 @@ class InMemoryBackend {
   }
 
   String calendarToken() => _calendarToken ??= _uuid.v4().replaceAll('-', '');
-  String rotateCalendarToken() => _calendarToken = _uuid.v4().replaceAll('-', '');
+  String rotateCalendarToken() =>
+      _calendarToken = _uuid.v4().replaceAll('-', '');
 
   SelfPerson? _selfFromPersonId(String id) {
     final p = _persons.where((x) => x.id == id).firstOrNull;
@@ -313,24 +346,101 @@ class InMemoryBackend {
     );
 
     _persons.addAll([
-      p(egoId, 'Tim', 'Martin', Gender.male, 'Moi', LinkCategory.self,
-          birth: DateTime(1990, 5, 12), household: hTim, role: Role.superAdmin, claimed: true),
-      p(sophie, 'Sophie', 'Martin', Gender.female, 'Conjointe', LinkCategory.spouse,
-          birth: DateTime(1991, 8, 3), household: hTim, claimed: true),
-      p(leo, 'Léo', 'Martin', Gender.male, 'Fils', LinkCategory.child,
-          birth: DateTime(2018, 2, 20), household: hTim),
-      p(jean, 'Jean', 'Martin', Gender.male, 'Père', LinkCategory.parent,
-          birth: DateTime(1962, 11, 5), household: hParents, claimed: true),
-      p(marie, 'Marie', 'Martin', Gender.female, 'Mère', LinkCategory.parent,
-          birth: DateTime(1964, 6, 18), household: hParents, claimed: true),
-      p(claire, 'Claire', 'Martin', Gender.female, 'Sœur', LinkCategory.sibling,
-          birth: DateTime(1993, 1, 9), household: hClaire),
-      p(robert, 'Robert', 'Martin', Gender.male, 'Grand-père', LinkCategory.parent,
-          birth: DateTime(1935, 3, 1), death: DateTime(2015, 9, 12)),
-      p(paul, 'Paul', 'Martin', Gender.male, 'Oncle', LinkCategory.extended,
-          birth: DateTime(1966, 4, 22), household: hParents),
-      p(hugo, 'Hugo', 'Martin', Gender.male, 'Cousin germain', LinkCategory.extended,
-          birth: DateTime(1995, 12, 30), household: hHugo),
+      p(
+        egoId,
+        'Tim',
+        'Martin',
+        Gender.male,
+        'Moi',
+        LinkCategory.self,
+        birth: DateTime(1990, 5, 12),
+        household: hTim,
+        role: Role.superAdmin,
+        claimed: true,
+      ),
+      p(
+        sophie,
+        'Sophie',
+        'Martin',
+        Gender.female,
+        'Conjointe',
+        LinkCategory.spouse,
+        birth: DateTime(1991, 8, 3),
+        household: hTim,
+        claimed: true,
+      ),
+      p(
+        leo,
+        'Léo',
+        'Martin',
+        Gender.male,
+        'Fils',
+        LinkCategory.child,
+        birth: DateTime(2018, 2, 20),
+        household: hTim,
+      ),
+      p(
+        jean,
+        'Jean',
+        'Martin',
+        Gender.male,
+        'Père',
+        LinkCategory.parent,
+        birth: DateTime(1962, 11, 5),
+        household: hParents,
+        claimed: true,
+      ),
+      p(
+        marie,
+        'Marie',
+        'Martin',
+        Gender.female,
+        'Mère',
+        LinkCategory.parent,
+        birth: DateTime(1964, 6, 18),
+        household: hParents,
+        claimed: true,
+      ),
+      p(
+        claire,
+        'Claire',
+        'Martin',
+        Gender.female,
+        'Sœur',
+        LinkCategory.sibling,
+        birth: DateTime(1993, 1, 9),
+        household: hClaire,
+      ),
+      p(
+        robert,
+        'Robert',
+        'Martin',
+        Gender.male,
+        'Grand-père',
+        LinkCategory.parent,
+        birth: DateTime(1935, 3, 1),
+        death: DateTime(2015, 9, 12),
+      ),
+      p(
+        paul,
+        'Paul',
+        'Martin',
+        Gender.male,
+        'Oncle',
+        LinkCategory.extended,
+        birth: DateTime(1966, 4, 22),
+        household: hParents,
+      ),
+      p(
+        hugo,
+        'Hugo',
+        'Martin',
+        Gender.male,
+        'Cousin germain',
+        LinkCategory.extended,
+        birth: DateTime(1995, 12, 30),
+        household: hHugo,
+      ),
       // p(yvette, 'Yvette', 'Roux', Gender.female, 'Grand-tante', LinkCategory.extended,
       //     tier: VisibilityTier.extended, birth: DateTime(1948, 7, 14), household: hHugo),
     ]);

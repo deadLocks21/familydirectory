@@ -8,26 +8,26 @@ class ParentChild {
   final String id;
   final String parentId;
   final String childId;
-  final String kind;
+  final ParentKind kind;
   const ParentChild({
     required this.id,
     required this.parentId,
     required this.childId,
-    this.kind = 'biological',
+    this.kind = ParentKind.biological,
   });
 
   factory ParentChild.fromJson(Map<String, dynamic> json) => ParentChild(
     id: json['id'] as String? ?? '',
     parentId: json['parent_id'] as String,
     childId: json['child_id'] as String,
-    kind: json['kind'] as String? ?? 'biological',
+    kind: ParentKind.fromWire(json['kind'] as String?),
   );
 
   Map<String, dynamic> toJson() => {
     'id': id,
     'parent_id': parentId,
     'child_id': childId,
-    'kind': kind,
+    'kind': kind.wire,
   };
 }
 
@@ -77,7 +77,8 @@ class FamilyUnion {
     'ended_on': _dateStr(endedOn),
   };
 
-  static DateTime? _date(String? value) => value == null ? null : DateTime.tryParse(value);
+  static DateTime? _date(String? value) =>
+      value == null ? null : DateTime.tryParse(value);
   static String? _dateStr(DateTime? value) =>
       value?.toIso8601String().substring(0, 10);
 }

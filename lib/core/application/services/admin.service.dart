@@ -18,7 +18,12 @@ class AdminService {
   final LinksRepository _links;
   final ConnectivityService _connectivity;
 
-  const AdminService(this._admin, this._persons, this._links, this._connectivity);
+  const AdminService(
+    this._admin,
+    this._persons,
+    this._links,
+    this._connectivity,
+  );
 
   void _requireOnline() {
     if (!_connectivity.isOnline) throw ApiException.offline();
@@ -42,7 +47,11 @@ class AdminService {
     required AdminMode mode,
   }) {
     _requireOnline();
-    return _admin.transfer(personId: personId, toPersonId: toPersonId, mode: mode);
+    return _admin.transfer(
+      personId: personId,
+      toPersonId: toPersonId,
+      mode: mode,
+    );
   }
 
   Future<SelfPerson> setRole({
@@ -72,10 +81,37 @@ class AdminService {
   Future<void> linkParentChild({
     required String parentId,
     required String childId,
+    ParentKind kind = ParentKind.biological,
     required AdminMode mode,
   }) {
     _requireOnline();
-    return _links.linkParentChild(parentId: parentId, childId: childId, mode: mode);
+    return _links.linkParentChild(
+      parentId: parentId,
+      childId: childId,
+      kind: kind,
+      mode: mode,
+    );
+  }
+
+  /// Corrige la nature d'une filiation sans la casser : une adoption reconnue
+  /// après coup, une belle-filiation mal saisie.
+  Future<void> updateParentChild(
+    String id,
+    ParentKind kind, {
+    required AdminMode mode,
+  }) {
+    _requireOnline();
+    return _links.updateParentChild(id, kind, mode: mode);
+  }
+
+  /// Fait évoluer une union depuis la console (mêmes garde-fous que côté membre).
+  Future<void> updateUnion(
+    String id,
+    UnionPatch patch, {
+    required AdminMode mode,
+  }) {
+    _requireOnline();
+    return _links.updateUnion(id, patch, mode: mode);
   }
 
   Future<void> linkUnion({
