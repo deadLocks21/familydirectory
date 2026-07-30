@@ -100,6 +100,9 @@ class _SubscribeCardState extends ConsumerState<_SubscribeCard> {
       final feed = await ref.read(calendarServiceProvider).feed();
       if (mounted) setState(() => _feed = feed);
     } catch (_) {
+      // Sans ce message, un échec ici ne produisait rien du tout à l'écran :
+      // le bouton semblait mort, sans le moindre indice de ce qui clochait.
+      if (mounted) _snack("Impossible d'obtenir le lien. Réessaie plus tard.");
     } finally {
       if (mounted) setState(() => _loading = false);
     }
