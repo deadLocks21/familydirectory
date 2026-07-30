@@ -288,9 +288,9 @@ abstract class _$AdminModeController extends $Notifier<AdminMode> {
 /// Le bandeau qui rappelle au super admin que sa portée est bornée.
 ///
 /// `keepAlive` pour que le renvoi survive à la navigation : le rouvrir à chaque
-/// retour sur l'écran serait le vrai défaut. Il ne survit pas au redémarrage,
-/// et un rappel reste à un tap dans l'en-tête — l'information n'est pas perdue,
-/// juste rangée.
+/// retour sur l'écran serait le vrai défaut. Il repart en revanche au
+/// redémarrage de l'app — le rappel reste utile une fois par session, puisqu'il
+/// explique les refus d'action hors voisinage.
 
 @ProviderFor(AdminBannerDismissed)
 final adminBannerDismissedProvider = AdminBannerDismissedProvider._();
@@ -298,17 +298,17 @@ final adminBannerDismissedProvider = AdminBannerDismissedProvider._();
 /// Le bandeau qui rappelle au super admin que sa portée est bornée.
 ///
 /// `keepAlive` pour que le renvoi survive à la navigation : le rouvrir à chaque
-/// retour sur l'écran serait le vrai défaut. Il ne survit pas au redémarrage,
-/// et un rappel reste à un tap dans l'en-tête — l'information n'est pas perdue,
-/// juste rangée.
+/// retour sur l'écran serait le vrai défaut. Il repart en revanche au
+/// redémarrage de l'app — le rappel reste utile une fois par session, puisqu'il
+/// explique les refus d'action hors voisinage.
 final class AdminBannerDismissedProvider
     extends $NotifierProvider<AdminBannerDismissed, bool> {
   /// Le bandeau qui rappelle au super admin que sa portée est bornée.
   ///
   /// `keepAlive` pour que le renvoi survive à la navigation : le rouvrir à chaque
-  /// retour sur l'écran serait le vrai défaut. Il ne survit pas au redémarrage,
-  /// et un rappel reste à un tap dans l'en-tête — l'information n'est pas perdue,
-  /// juste rangée.
+  /// retour sur l'écran serait le vrai défaut. Il repart en revanche au
+  /// redémarrage de l'app — le rappel reste utile une fois par session, puisqu'il
+  /// explique les refus d'action hors voisinage.
   AdminBannerDismissedProvider._()
     : super(
         from: null,
@@ -337,14 +337,14 @@ final class AdminBannerDismissedProvider
 }
 
 String _$adminBannerDismissedHash() =>
-    r'9c71c7c8afde413af5acf846638d28df8b267ba2';
+    r'04e6a3c4d264d6395c2b5348077495aea1fdb71e';
 
 /// Le bandeau qui rappelle au super admin que sa portée est bornée.
 ///
 /// `keepAlive` pour que le renvoi survive à la navigation : le rouvrir à chaque
-/// retour sur l'écran serait le vrai défaut. Il ne survit pas au redémarrage,
-/// et un rappel reste à un tap dans l'en-tête — l'information n'est pas perdue,
-/// juste rangée.
+/// retour sur l'écran serait le vrai défaut. Il repart en revanche au
+/// redémarrage de l'app — le rappel reste utile une fois par session, puisqu'il
+/// explique les refus d'action hors voisinage.
 
 abstract class _$AdminBannerDismissed extends $Notifier<bool> {
   bool build();

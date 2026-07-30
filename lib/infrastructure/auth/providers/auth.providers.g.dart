@@ -8,17 +8,78 @@ part of 'auth.providers.dart';
 
 // GENERATED CODE - DO NOT MODIFY BY HAND
 // ignore_for_file: type=lint, type=warning
+/// Session **réelle** : celle obtenue par OTP, la seule persistée.
+
+@ProviderFor(realSession)
+final realSessionProvider = RealSessionProvider._();
+
+/// Session **réelle** : celle obtenue par OTP, la seule persistée.
+
+final class RealSessionProvider
+    extends $FunctionalProvider<Session?, Session?, Session?>
+    with $Provider<Session?> {
+  /// Session **réelle** : celle obtenue par OTP, la seule persistée.
+  RealSessionProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'realSessionProvider',
+        isAutoDispose: false,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$realSessionHash();
+
+  @$internal
+  @override
+  $ProviderElement<Session?> $createElement($ProviderPointer pointer) =>
+      $ProviderElement(pointer);
+
+  @override
+  Session? create(Ref ref) {
+    return realSession(ref);
+  }
+
+  /// {@macro riverpod.override_with_value}
+  Override overrideWithValue(Session? value) {
+    return $ProviderOverride(
+      origin: this,
+      providerOverride: $SyncValueProvider<Session?>(value),
+    );
+  }
+}
+
+String _$realSessionHash() => r'53fd807922760e58946be5421514213914a3ebce';
+
 /// Session courante (pour l'intercepteur Dio). Null si non authentifié.
+///
+/// L'observation prend le pas sur la session réelle : c'est LE point de bascule
+/// de toute l'app. Aucun dépôt, aucun écran n'a à connaître l'observation — ils
+/// parlent tous au serveur avec le jeton servi ici, et reçoivent la vue de la
+/// personne observée (BRIEF §10.4).
 
 @ProviderFor(currentSession)
 final currentSessionProvider = CurrentSessionProvider._();
 
 /// Session courante (pour l'intercepteur Dio). Null si non authentifié.
+///
+/// L'observation prend le pas sur la session réelle : c'est LE point de bascule
+/// de toute l'app. Aucun dépôt, aucun écran n'a à connaître l'observation — ils
+/// parlent tous au serveur avec le jeton servi ici, et reçoivent la vue de la
+/// personne observée (BRIEF §10.4).
 
 final class CurrentSessionProvider
     extends $FunctionalProvider<Session?, Session?, Session?>
     with $Provider<Session?> {
   /// Session courante (pour l'intercepteur Dio). Null si non authentifié.
+  ///
+  /// L'observation prend le pas sur la session réelle : c'est LE point de bascule
+  /// de toute l'app. Aucun dépôt, aucun écran n'a à connaître l'observation — ils
+  /// parlent tous au serveur avec le jeton servi ici, et reçoivent la vue de la
+  /// personne observée (BRIEF §10.4).
   CurrentSessionProvider._()
     : super(
         from: null,
@@ -52,7 +113,102 @@ final class CurrentSessionProvider
   }
 }
 
-String _$currentSessionHash() => r'b56a4bf21f86a114dad389c399a7444319bd38d0';
+String _$currentSessionHash() => r'ee2529d041c100f12eb91e927a0c29ef5ee92fa2';
+
+/// La personne dont on regarde l'app : la personne observée, ou soi-même.
+/// C'est ce que les écrans doivent afficher comme « moi ».
+
+@ProviderFor(viewerPerson)
+final viewerPersonProvider = ViewerPersonProvider._();
+
+/// La personne dont on regarde l'app : la personne observée, ou soi-même.
+/// C'est ce que les écrans doivent afficher comme « moi ».
+
+final class ViewerPersonProvider
+    extends $FunctionalProvider<SelfPerson?, SelfPerson?, SelfPerson?>
+    with $Provider<SelfPerson?> {
+  /// La personne dont on regarde l'app : la personne observée, ou soi-même.
+  /// C'est ce que les écrans doivent afficher comme « moi ».
+  ViewerPersonProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'viewerPersonProvider',
+        isAutoDispose: false,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$viewerPersonHash();
+
+  @$internal
+  @override
+  $ProviderElement<SelfPerson?> $createElement($ProviderPointer pointer) =>
+      $ProviderElement(pointer);
+
+  @override
+  SelfPerson? create(Ref ref) {
+    return viewerPerson(ref);
+  }
+
+  /// {@macro riverpod.override_with_value}
+  Override overrideWithValue(SelfPerson? value) {
+    return $ProviderOverride(
+      origin: this,
+      providerOverride: $SyncValueProvider<SelfPerson?>(value),
+    );
+  }
+}
+
+String _$viewerPersonHash() => r'27bedb1d8b850f7efad5528ab6cd0b690038b746';
+
+/// Une observation est-elle en cours ? (Raccourci de lecture pour l'UI.)
+
+@ProviderFor(isImpersonating)
+final isImpersonatingProvider = IsImpersonatingProvider._();
+
+/// Une observation est-elle en cours ? (Raccourci de lecture pour l'UI.)
+
+final class IsImpersonatingProvider
+    extends $FunctionalProvider<bool, bool, bool>
+    with $Provider<bool> {
+  /// Une observation est-elle en cours ? (Raccourci de lecture pour l'UI.)
+  IsImpersonatingProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'isImpersonatingProvider',
+        isAutoDispose: false,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$isImpersonatingHash();
+
+  @$internal
+  @override
+  $ProviderElement<bool> $createElement($ProviderPointer pointer) =>
+      $ProviderElement(pointer);
+
+  @override
+  bool create(Ref ref) {
+    return isImpersonating(ref);
+  }
+
+  /// {@macro riverpod.override_with_value}
+  Override overrideWithValue(bool value) {
+    return $ProviderOverride(
+      origin: this,
+      providerOverride: $SyncValueProvider<bool>(value),
+    );
+  }
+}
+
+String _$isImpersonatingHash() => r'863f1c92b7daf0f9f8616d65fd2b2ec9fba48e8a';
 
 @ProviderFor(dio)
 final dioProvider = DioProvider._();
@@ -92,7 +248,7 @@ final class DioProvider extends $FunctionalProvider<Dio, Dio, Dio>
   }
 }
 
-String _$dioHash() => r'beac9292601ab82294ccc389b5f89985bc812ef6';
+String _$dioHash() => r'7d7de7686f596d60e5a467bf5a889fb640a82782';
 
 @ProviderFor(sessionStore)
 final sessionStoreProvider = SessionStoreProvider._();
@@ -253,7 +409,7 @@ final class SessionControllerProvider
   }
 }
 
-String _$sessionControllerHash() => r'3bc91e12b87928a94487ffa92f5926f10257ac99';
+String _$sessionControllerHash() => r'daf8431ab1a55802638ad00fa98db7c225abb512';
 
 /// Pilote unique des transitions de session (ARCHITECTURE §8.2).
 

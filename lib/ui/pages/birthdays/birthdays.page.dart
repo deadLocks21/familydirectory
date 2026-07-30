@@ -1,6 +1,7 @@
 import 'package:familydirectory/core/application/dtos/birthday.dto.dart';
 import 'package:familydirectory/core/domain/services/calendar.repository.dart';
 import 'package:familydirectory/infrastructure/api/providers/data.providers.dart';
+import 'package:familydirectory/infrastructure/auth/providers/auth.providers.dart';
 import 'package:familydirectory/ui/pages/birthdays/calendar_subscription.dart';
 import 'package:familydirectory/ui/theme/app_colors.dart';
 import 'package:familydirectory/ui/widgets/person_avatar.dart';
@@ -43,8 +44,13 @@ class BirthdaysPage extends ConsumerWidget {
           return ListView(
             padding: const EdgeInsets.all(16),
             children: [
-              _SubscribeCard(),
-              const SizedBox(height: 8),
+              // Le jeton d'abonnement est un secret personnel, hors du champ de
+              // « voir ce que la personne voit » : refusé côté serveur pendant
+              // une observation, donc pas proposé ici (BRIEF §10.4).
+              if (!ref.watch(isImpersonatingProvider)) ...[
+                _SubscribeCard(),
+                const SizedBox(height: 8),
+              ],
               if (birthdays.isEmpty)
                 Padding(
                   padding: const EdgeInsets.all(24),

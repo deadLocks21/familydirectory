@@ -19,7 +19,14 @@ class DirectoryService {
   const DirectoryService(this._persons, this._cache, this._connectivity);
 
   /// Récupère la vue : en ligne → réseau + mise en cache ; hors-ligne → cache.
-  Future<EgocentricView> loadView({required AdminMode mode}) async {
+  ///
+  /// `useCache: false` pendant une observation (BRIEF §10.4) : le cache est
+  /// celui de la personne connectée, sur son appareil. Y écrire la vue de
+  /// quelqu'un d'autre la lui servirait au prochain démarrage hors ligne ; y
+  /// lire lui montrerait sa propre vue en croyant observer. Sans réseau, une
+  /// observation n'a donc simplement pas lieu.
+  Future<EgocentricView> loadView({required AdminMode mode, bool useCache = true}) async {
+    if (!useCache) return _persons.fetchView(mode: mode);
     if (_connectivity.isOnline) {
       final view = await _persons.fetchView(mode: mode);
       await _cache.replaceView(view);

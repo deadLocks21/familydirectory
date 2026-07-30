@@ -1,5 +1,6 @@
 import 'package:familydirectory/core/application/dtos/person.dto.dart';
 import 'package:familydirectory/infrastructure/api/providers/data.providers.dart';
+import 'package:familydirectory/infrastructure/auth/providers/auth.providers.dart';
 import 'package:familydirectory/infrastructure/connectivity/providers/connectivity.providers.dart';
 import 'package:familydirectory/ui/pages/life_events/life_events_sheet.dart';
 import 'package:familydirectory/ui/theme/app_colors.dart';
@@ -16,7 +17,11 @@ class PersonDetailPage extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final colors = context.appColors;
     final viewAsync = ref.watch(egocentricViewProvider);
-    final online = ref.watch(connectivityStatusProvider).value ?? true;
+    // Les gestes d'écriture sont fermés hors ligne ET en observation :
+    // `canEdit` vient du serveur pour la personne observée, mais l'écriture
+    // elle-même reste refusée (BRIEF §10.4).
+    final canAct = (ref.watch(connectivityStatusProvider).value ?? true) &&
+        !ref.watch(isImpersonatingProvider);
     final editable = viewAsync.value?.persons.where((p) => p.id == personId).firstOrNull;
 
     return Scaffold(
@@ -27,7 +32,7 @@ class PersonDetailPage extends ConsumerWidget {
             IconButton(
               tooltip: 'Mettre à jour',
               icon: const Icon(Icons.settings_outlined),
-              onPressed: online
+              onPressed: canAct
                   ? () => showLifeEventsSheet(
                       context,
                       ref,

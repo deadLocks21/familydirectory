@@ -1,5 +1,6 @@
 import 'package:dio/dio.dart';
 import 'package:familydirectory/core/domain/model/enums.dart';
+import 'package:familydirectory/core/domain/model/impersonation.dart';
 import 'package:familydirectory/core/domain/model/self_person.dart';
 import 'package:familydirectory/core/domain/services/admin.repository.dart';
 import 'package:familydirectory/infrastructure/http/error_mapper.dart';
@@ -73,6 +74,19 @@ class DioAdminRepository implements AdminRepository {
         data: {'role': role.wire},
       );
       return SelfPerson.fromJson(res.data!);
+    } on DioException catch (e) {
+      throw mapApiError(e);
+    }
+  }
+
+  @override
+  Future<ImpersonationGrant> impersonate({required String personId}) async {
+    try {
+      final res = await _dio.post<Map<String, dynamic>>(
+        '/admin/impersonate',
+        data: {'person_id': personId},
+      );
+      return ImpersonationGrant.fromJson(res.data!);
     } on DioException catch (e) {
       throw mapApiError(e);
     }

@@ -1,4 +1,5 @@
 import 'package:familydirectory/core/domain/model/enums.dart';
+import 'package:familydirectory/core/domain/model/impersonation.dart';
 import 'package:familydirectory/core/domain/model/self_person.dart';
 
 /// Opérations de maintenance réservées aux `admin` / `super_admin` (BRIEF §10.3).
@@ -32,4 +33,8 @@ abstract interface class AdminRepository {
     required Role role,
     required AdminMode mode,
   });
+
+  /// Ouvre une **observation** en lecture seule de la vue d'une autre personne
+  /// (BRIEF §10.4). Réservé au super admin ; jamais sur soi-même ni sur un pair.
+  Future<ImpersonationGrant> impersonate({required String personId});
 }

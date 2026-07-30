@@ -5,6 +5,7 @@ import 'package:familydirectory/core/application/services/household.service.dart
 import 'package:familydirectory/core/application/services/life_event.service.dart';
 import 'package:familydirectory/core/application/services/person_edit.service.dart';
 import 'package:familydirectory/core/domain/model/egocentric_view.dart';
+import 'package:familydirectory/core/domain/model/enums.dart';
 import 'package:familydirectory/core/domain/model/self_person.dart';
 import 'package:familydirectory/core/domain/services/admin.repository.dart';
 import 'package:familydirectory/core/domain/services/calendar.repository.dart';
@@ -17,6 +18,7 @@ import 'package:familydirectory/infrastructure/api/dio.households.repository.dar
 import 'package:familydirectory/infrastructure/api/dio.links.repository.dart';
 import 'package:familydirectory/infrastructure/api/dio.persons.repository.dart';
 import 'package:familydirectory/infrastructure/auth/providers/auth.providers.dart';
+import 'package:familydirectory/infrastructure/auth/providers/impersonation.providers.dart';
 import 'package:familydirectory/infrastructure/cache/providers/cache.providers.dart';
 import 'package:familydirectory/infrastructure/connectivity/providers/connectivity.providers.dart';
 import 'package:familydirectory/infrastructure/in_memory/in_memory.admin.repository.dart';
@@ -111,9 +113,12 @@ AdminService adminService(Ref ref) => AdminService(
   ref.watch(connectivityServiceProvider),
 );
 
-/// Liste à plat des fiches administrables. Se recharge avec le mode admin.
+/// Liste à plat des fiches administrables. Se recharge avec le mode admin,
+/// et à l'entrée/sortie d'une observation (la console suit alors le rôle de la
+/// personne observée — un membre n'y a pas accès).
 @riverpod
 Future<List<SelfPerson>> adminPersons(Ref ref) {
+  ref.watch(impersonationProvider);
   final mode = ref.watch(adminModeControllerProvider);
   return ref.watch(adminServiceProvider).loadPersons(mode: mode);
 }
@@ -123,9 +128,15 @@ CalendarService calendarService(Ref ref) =>
     CalendarService(ref.watch(calendarRepositoryProvider));
 
 /// LA vue égocentrée filtrée : source unique d'Annuaire / Carte / Arbre / Anniv.
-/// Se recharge quand le mode admin change.
+/// Se recharge quand le mode admin change, et à l'entrée/sortie d'une
+/// observation — sans quoi on garderait à l'écran un mélange des deux vues.
 @riverpod
 Future<EgocentricView> egocentricView(Ref ref) {
-  final mode = ref.watch(adminModeControllerProvider);
-  return ref.watch(directoryServiceProvider).loadView(mode: mode);
+  final impersonating = ref.watch(isImpersonatingProvider);
+  // Le mode admin est sans objet en observation : c'est le rôle de la personne
+  // observée qui borne sa vue, et un pair super admin n'est pas observable.
+  final mode = impersonating ? AdminMode.normal : ref.watch(adminModeControllerProvider);
+  return ref
+      .watch(directoryServiceProvider)
+      .loadView(mode: mode, useCache: !impersonating);
 }

@@ -1,6 +1,7 @@
 import 'package:familydirectory/core/domain/exceptions/api.exception.dart';
 import 'package:familydirectory/core/domain/model/egocentric_view.dart';
 import 'package:familydirectory/core/domain/model/enums.dart';
+import 'package:familydirectory/core/domain/model/impersonation.dart';
 import 'package:familydirectory/core/domain/model/self_person.dart';
 import 'package:familydirectory/core/domain/services/admin.repository.dart';
 import 'package:familydirectory/core/domain/services/connectivity.service.dart';
@@ -61,6 +62,13 @@ class AdminService {
   }) {
     _requireOnline();
     return _admin.setRole(personId: personId, role: role, mode: mode);
+  }
+
+  /// Ouvre une observation en lecture seule de la vue de quelqu'un d'autre.
+  /// Pas de repli hors ligne : sans réseau il n'y a rien à observer.
+  Future<ImpersonationGrant> impersonate(String personId) {
+    _requireOnline();
+    return _admin.impersonate(personId: personId);
   }
 
   Future<SelfPerson> createPerson(NewPerson draft, {required AdminMode mode}) {

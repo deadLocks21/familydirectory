@@ -161,9 +161,11 @@ app/lib/
 │   │   └── providers/
 │   │       ├── dio.provider.dart               # client Dio + intercepteurs
 │   │       ├── session.controller_provider.dart # SessionController (machine à états)
-│   │       └── current_session.provider.dart
+│   │       ├── current_session.provider.dart
+│   │       └── impersonation.providers.dart   # observation en cours (§8.5)
 │   ├── http/
 │   │   ├── auth.interceptor.dart    # Bearer JWT + X-Device-Id
+│   │   ├── impersonation.interceptor.dart # bloque les écritures en observation
 │   │   └── version.interceptor.dart # X-App-Version
 │   ├── cache/                       # drift — graphe familial en lecture hors-ligne
 │   │   ├── drift/app_database.dart
@@ -680,11 +682,17 @@ class SessionController extends _$SessionController {
 ### 8.3 Provider de session courante (pour l'intercepteur)
 
 ```dart
-@riverpod
-Session? currentSession(Ref ref) => switch (ref.watch(sessionControllerProvider)) {
+/// Session réelle : celle obtenue par OTP, la seule persistée.
+@Riverpod(keepAlive: true)
+Session? realSession(Ref ref) => switch (ref.watch(sessionControllerProvider)) {
   Claiming(:final session) || Authenticated(:final session) => session,
   _ => null,
 };
+
+/// Session courante : l'observation prend le pas sur la session réelle (§8.5).
+@Riverpod(keepAlive: true)
+Session? currentSession(Ref ref) =>
+    ref.watch(impersonationProvider) ?? ref.watch(realSessionProvider);
 ```
 
 L'`AuthInterceptor` (§6.1) lit `currentSessionProvider` ⇒ chaque requête protégée porte `Authorization: Bearer <jwt>` + `X-Device-Id`.
@@ -696,6 +704,18 @@ Depuis **Réglages → « Supprimer mon compte »** (`DeleteAccountPage`), une p
 - **Port `AuthRepository`** : `requestAccountDeletionOtp(phone)` + `confirmAccountDeletion(phone, code)` → endpoints publics `POST /account/delete/{request-otp,confirm}` (impls `Dio`/`InMemory`).
 - **`AuthService.deleteAccount(...)`** confirme côté serveur puis **efface session + cache** locaux (le device est déjà supprimé côté serveur).
 - **`SessionController`** : `requestAccountDeletionOtp()` / `confirmAccountDeletion(rawCode)` utilisent le numéro de la personne connectée ; en cas de succès, l'état repasse à `Anonymous` → le routeur ramène à l'écran d'accueil.
+
+### 8.5 Observation (« voir l'app comme … », BRIEF §10.4)
+
+Un super admin peut regarder l'app **avec la vue d'une autre personne**, en lecture seule. Toute la mécanique tient sur la substitution ci-dessus : aucun dépôt, aucun écran n'a à connaître l'observation — ils parlent au serveur avec le jeton servi par `currentSession` et reçoivent la vue de la personne observée.
+
+- **`impersonationProvider`** (`infrastructure/auth/providers/impersonation.providers.dart`) : simple porteur de `Session?`, **sans aucune dépendance sur un service** — c'est ce qui permet à `currentSession` de le consulter sans cycle avec la couche réseau. **Jamais persisté** (une observation qui survit au redémarrage est un piège).
+- **`viewerPerson`** : la personne dont on regarde l'app (l'observée, ou soi-même). C'est ce que les écrans affichent comme « moi » — pas `sessionController`, qui reste la session réelle.
+- **Orchestration** : `ui/pages/admin/impersonation_actions.dart` (`startImpersonation` / `stopImpersonation`). Placée en couche UI parce qu'elle a besoin de l'`AdminService`, lequel dépend de la session.
+- **`ImpersonationInterceptor`** (§6.1) : rejette localement toute requête non `GET`/`HEAD` pendant une observation, avec le même code que le serveur (`impersonation_read_only`). Un seul endroit plutôt qu'un bouton grisé par écran.
+- **Cache** : `DirectoryService.loadView(useCache: false)` pendant une observation — le cache drift appartient à la personne connectée, sur son appareil. Sans réseau, une observation n'a donc pas lieu.
+- **`egocentricView` / `adminPersons`** observent `impersonationProvider` : entrer ou sortir recharge la vue, sinon l'écran mélangerait les deux.
+- **401 pendant une observation** = jeton court expiré ⇒ on retombe sur la session réelle au lieu de déconnecter.
 
 ---
 

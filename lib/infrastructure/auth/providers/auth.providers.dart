@@ -4,13 +4,16 @@ import 'package:familydirectory/core/application/services/auth.service.dart';
 import 'package:familydirectory/core/domain/exceptions/auth.exception.dart';
 import 'package:familydirectory/core/domain/model/otp_code.dart';
 import 'package:familydirectory/core/domain/model/phone_number.dart';
+import 'package:familydirectory/core/domain/model/self_person.dart';
 import 'package:familydirectory/core/domain/model/session.dart';
 import 'package:familydirectory/core/domain/services/auth.repository.dart';
 import 'package:familydirectory/core/domain/services/session_store.dart';
 import 'package:familydirectory/infrastructure/api/dio.auth.repository.dart';
+import 'package:familydirectory/infrastructure/auth/providers/impersonation.providers.dart';
 import 'package:familydirectory/infrastructure/auth/shared_preferences.session_store.dart';
 import 'package:familydirectory/infrastructure/cache/providers/cache.providers.dart';
 import 'package:familydirectory/infrastructure/http/auth.interceptor.dart';
+import 'package:familydirectory/infrastructure/http/impersonation.interceptor.dart';
 import 'package:familydirectory/infrastructure/http/version.interceptor.dart';
 import 'package:familydirectory/infrastructure/in_memory/in_memory.auth.repository.dart';
 import 'package:familydirectory/infrastructure/in_memory/in_memory.session_store.dart';
@@ -19,12 +22,31 @@ import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 part 'auth.providers.g.dart';
 
-/// Session courante (pour l'intercepteur Dio). Null si non authentifié.
+/// Session **réelle** : celle obtenue par OTP, la seule persistée.
 @Riverpod(keepAlive: true)
-Session? currentSession(Ref ref) => switch (ref.watch(sessionControllerProvider)) {
+Session? realSession(Ref ref) => switch (ref.watch(sessionControllerProvider)) {
   Claiming(:final session) || Authenticated(:final session) => session,
   _ => null,
 };
+
+/// Session courante (pour l'intercepteur Dio). Null si non authentifié.
+///
+/// L'observation prend le pas sur la session réelle : c'est LE point de bascule
+/// de toute l'app. Aucun dépôt, aucun écran n'a à connaître l'observation — ils
+/// parlent tous au serveur avec le jeton servi ici, et reçoivent la vue de la
+/// personne observée (BRIEF §10.4).
+@Riverpod(keepAlive: true)
+Session? currentSession(Ref ref) =>
+    ref.watch(impersonationProvider) ?? ref.watch(realSessionProvider);
+
+/// La personne dont on regarde l'app : la personne observée, ou soi-même.
+/// C'est ce que les écrans doivent afficher comme « moi ».
+@Riverpod(keepAlive: true)
+SelfPerson? viewerPerson(Ref ref) => ref.watch(currentSessionProvider)?.person;
+
+/// Une observation est-elle en cours ? (Raccourci de lecture pour l'UI.)
+@Riverpod(keepAlive: true)
+bool isImpersonating(Ref ref) => ref.watch(impersonationProvider) != null;
 
 @Riverpod(keepAlive: true)
 Dio dio(Ref ref) {
@@ -37,10 +59,22 @@ Dio dio(Ref ref) {
     ),
   );
   dio.interceptors.add(VersionInterceptor(ref.watch(appVersionProvider)));
+  // Avant l'auth : inutile de signer une requête qu'on va refuser.
+  dio.interceptors.add(
+    ImpersonationInterceptor(() => ref.read(isImpersonatingProvider)),
+  );
   dio.interceptors.add(
     AuthInterceptor(
       () => ref.read(currentSessionProvider),
-      onUnauthorized: () => ref.read(sessionControllerProvider.notifier).onUnauthorized(),
+      onUnauthorized: () {
+        // Un 401 pendant une observation, c'est le jeton court qui a expiré —
+        // pas la session réelle. On retombe sur soi-même au lieu de déconnecter.
+        if (ref.read(isImpersonatingProvider)) {
+          ref.read(impersonationProvider.notifier).end();
+          return;
+        }
+        ref.read(sessionControllerProvider.notifier).onUnauthorized();
+      },
     ),
   );
   return dio;
@@ -129,6 +163,9 @@ class SessionController extends _$SessionController {
   void backToPhone() => state = const Anonymous();
 
   Future<void> logout() async {
+    // Une observation en cours tombe d'abord : sinon la requête de déconnexion
+    // partirait avec le jeton emprunté, et serait refusée (lecture seule).
+    ref.read(impersonationProvider.notifier).end();
     final current = state;
     final session = switch (current) {
       Authenticated(:final session) => session,
@@ -189,6 +226,7 @@ class SessionController extends _$SessionController {
 
   /// Appelé par l'intercepteur quand le JWT/device est invalidé côté serveur.
   void onUnauthorized() {
+    ref.read(impersonationProvider.notifier).end();
     ref.read(sessionStoreProvider).clear();
     state = const Anonymous();
   }

@@ -1,4 +1,3 @@
-import 'package:familydirectory/core/application/dtos/session_state.dart';
 import 'package:familydirectory/core/domain/model/enums.dart';
 import 'package:familydirectory/core/domain/model/self_person.dart';
 import 'package:familydirectory/infrastructure/api/providers/data.providers.dart';
@@ -40,12 +39,7 @@ class _AdminPageState extends ConsumerState<AdminPage> {
     final personsAsync = ref.watch(adminPersonsProvider);
     final online = ref.watch(connectivityStatusProvider).value ?? true;
     final mode = ref.watch(adminModeControllerProvider);
-    final session = ref.watch(sessionControllerProvider);
-    final me = switch (session) {
-      Authenticated(:final session) => session.person,
-      Claiming(:final session) => session.person,
-      _ => null,
-    };
+    final me = ref.watch(viewerPersonProvider);
     final isSuperAdmin = me?.role == Role.superAdmin;
     // Un super admin en mode « normal » prévisualise l'expérience bornée : ses
     // actions hors voisinage échoueront, d'où le rappel.

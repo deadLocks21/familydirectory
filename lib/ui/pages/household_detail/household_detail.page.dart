@@ -1,6 +1,7 @@
 import 'package:familydirectory/core/application/dtos/person.dto.dart';
 import 'package:familydirectory/core/domain/model/person.dart';
 import 'package:familydirectory/infrastructure/api/providers/data.providers.dart';
+import 'package:familydirectory/infrastructure/auth/providers/auth.providers.dart';
 import 'package:familydirectory/infrastructure/connectivity/providers/connectivity.providers.dart';
 import 'package:familydirectory/ui/pages/household_edit/household_edit_sheet.dart';
 import 'package:familydirectory/ui/pages/person_edit/person_edit_sheet.dart';
@@ -20,7 +21,9 @@ class HouseholdDetailPage extends ConsumerWidget {
     final colors = context.appColors;
     final viewAsync = ref.watch(egocentricViewProvider);
     final service = ref.watch(directoryServiceProvider);
-    final online = ref.watch(connectivityStatusProvider).value ?? true;
+    // Hors ligne ou en observation : lecture seule (BRIEF §10.4).
+    final canAct = (ref.watch(connectivityStatusProvider).value ?? true) &&
+        !ref.watch(isImpersonatingProvider);
 
     // Le foyer est éditable si l'on peut éditer au moins un de ses habitants
     // (droits serveur via canEdit) — sinon, pas de roue crantée.
@@ -38,7 +41,7 @@ class HouseholdDetailPage extends ConsumerWidget {
             IconButton(
               tooltip: 'Modifier le foyer',
               icon: const Icon(Icons.settings_outlined),
-              onPressed: online && editableHousehold != null
+              onPressed: canAct && editableHousehold != null
                   ? () {
                       final household = viewData!.householdById(householdId);
                       if (household != null) {
@@ -97,7 +100,7 @@ class HouseholdDetailPage extends ConsumerWidget {
                 _ResidentTile(
                   person: p,
                   domain: view.persons.where((x) => x.id == p.id).firstOrNull,
-                  online: online,
+                  online: canAct,
                 ),
             ],
           );

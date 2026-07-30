@@ -1,17 +1,19 @@
-import 'package:familydirectory/core/application/dtos/session_state.dart';
 import 'package:familydirectory/core/domain/model/enums.dart';
 import 'package:familydirectory/core/domain/model/self_person.dart';
 import 'package:familydirectory/infrastructure/api/providers/data.providers.dart';
 import 'package:familydirectory/infrastructure/auth/providers/auth.providers.dart';
 import 'package:familydirectory/infrastructure/providers/app.providers.dart';
+import 'package:familydirectory/ui/pages/admin/impersonation_actions.dart';
 import 'package:familydirectory/ui/pages/admin/link_editor_sheet.dart';
 import 'package:familydirectory/ui/pages/admin/merge_sheet.dart';
 import 'package:familydirectory/ui/pages/admin/role_sheet.dart';
 import 'package:familydirectory/ui/pages/person_edit/person_edit_sheet.dart';
+import 'package:familydirectory/ui/router/app_router.dart';
 import 'package:familydirectory/ui/theme/app_colors.dart';
 import 'package:familydirectory/ui/widgets/tribu_sheet.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
 /// Les actions de maintenance disponibles sur **une** fiche.
 Future<void> showAdminPersonSheet(
@@ -33,14 +35,11 @@ class _AdminPersonSheet extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final colors = context.appColors;
-    final session = ref.watch(sessionControllerProvider);
-    final me = switch (session) {
-      Authenticated(:final session) => session.person,
-      Claiming(:final session) => session.person,
-      _ => null,
-    };
+    final me = ref.watch(viewerPersonProvider);
     final isSuperAdmin = me?.role == Role.superAdmin;
     final isMe = me?.id == person.id;
+    // Observer un pair super admin est refusé côté serveur : ne pas le proposer.
+    final canObserve = isSuperAdmin && !isMe && person.role != Role.superAdmin;
     final view = ref.watch(egocentricViewProvider).value;
     final asPerson = view?.persons.where((p) => p.id == person.id).firstOrNull;
 
@@ -95,6 +94,30 @@ class _AdminPersonSheet extends ConsumerWidget {
             showMergeSheet(context, ref, person: person);
           },
         ),
+
+        // « Voir comme » : la vérification par l'observation, plutôt que par
+        // déduction. Lecture seule — d'où sa place ici, entre les gestes
+        // d'administration, et non dans les réglages.
+        if (canObserve)
+          _Action(
+            icon: Icons.visibility_outlined,
+            title: 'Voir l’app comme ${person.firstName}',
+            subtitle: 'Sa vue, en lecture seule, pendant 15 min',
+            onTap: () async {
+              final messenger = ScaffoldMessenger.of(context);
+              final navigator = Navigator.of(context);
+              final router = GoRouter.of(context);
+              final error = await startImpersonation(ref, person);
+              if (error != null) {
+                messenger.showSnackBar(SnackBar(content: Text(error)));
+                return;
+              }
+              navigator.pop(); // ferme la feuille
+              // Retour à l'annuaire : la console n'est pas accessible à la
+              // personne observée, et c'est sa vue qu'on est venu regarder.
+              router.go(AppRoutes.directory);
+            },
+          ),
 
         if (isSuperAdmin)
           _Action(

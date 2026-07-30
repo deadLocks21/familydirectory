@@ -5,6 +5,7 @@ import 'package:familydirectory/infrastructure/logger/providers/logger_providers
 import 'package:familydirectory/infrastructure/providers/app.providers.dart';
 import 'package:familydirectory/ui/router/app_router.dart';
 import 'package:familydirectory/ui/theme/app_colors.dart';
+import 'package:familydirectory/ui/widgets/impersonation_banner.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -104,6 +105,14 @@ class _MaTribuAppState extends ConsumerState<MaTribuApp>
       theme: AppThemeData.buildLightTheme(),
       darkTheme: AppThemeData.buildDarkTheme(),
       routerConfig: ref.watch(appRouterProvider),
+      // Au-dessus du routeur, donc au-dessus de TOUS les écrans : une
+      // observation ne doit pas pouvoir se faire oublier en changeant de page.
+      builder: (context, child) => Column(
+        children: [
+          const ImpersonationBanner(),
+          Expanded(child: child ?? const SizedBox.shrink()),
+        ],
+      ),
     );
   }
 }

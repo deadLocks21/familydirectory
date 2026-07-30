@@ -1,4 +1,6 @@
+import 'package:familydirectory/core/domain/exceptions/api.exception.dart';
 import 'package:familydirectory/core/domain/model/enums.dart';
+import 'package:familydirectory/core/domain/model/impersonation.dart';
 import 'package:familydirectory/core/domain/model/self_person.dart';
 import 'package:familydirectory/core/domain/services/admin.repository.dart';
 import 'package:familydirectory/infrastructure/in_memory/in_memory_backend.dart';
@@ -32,4 +34,15 @@ class InMemoryAdminRepository implements AdminRepository {
     required Role role,
     required AdminMode mode,
   }) async => _backend.setRole(personId, role);
+
+  /// Indisponible en démo : le jumeau sert une vue égocentrée pré-calculée pour
+  /// une seule personne (le moteur de parenté vit côté serveur). Il ne saurait
+  /// pas montrer celle d'un autre — et une observation qui ne change rien à
+  /// l'écran serait pire qu'un refus.
+  @override
+  Future<ImpersonationGrant> impersonate({required String personId}) async =>
+      throw const ApiException(
+        code: 'demo_unsupported',
+        message: 'Indisponible en mode démo — il faut une vraie API.',
+      );
 }

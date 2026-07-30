@@ -1,10 +1,10 @@
-import 'package:familydirectory/core/application/dtos/session_state.dart';
 import 'package:familydirectory/core/domain/model/enums.dart';
 import 'package:familydirectory/core/domain/model/self_person.dart';
 import 'package:familydirectory/infrastructure/api/providers/data.providers.dart';
 import 'package:familydirectory/infrastructure/auth/providers/auth.providers.dart';
 import 'package:familydirectory/infrastructure/connectivity/providers/connectivity.providers.dart';
 import 'package:familydirectory/infrastructure/providers/app.providers.dart';
+import 'package:familydirectory/ui/pages/admin/impersonation_actions.dart';
 import 'package:familydirectory/ui/pages/life_events/life_events_sheet.dart';
 import 'package:familydirectory/ui/router/app_router.dart';
 import 'package:familydirectory/ui/theme/app_colors.dart';
@@ -18,16 +18,18 @@ class SettingsPage extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final colors = context.appColors;
-    final session = ref.watch(sessionControllerProvider);
-    final SelfPerson? me = switch (session) {
-      Authenticated(:final session) => session.person,
-      Claiming(:final session) => session.person,
-      _ => null,
-    };
+    // La personne observée, le cas échéant : cette page doit montrer SES
+    // réglages, sinon l'observation s'arrête à la porte de l'écran le plus
+    // révélateur (rôle, foyer, situation).
+    final SelfPerson? me = ref.watch(viewerPersonProvider);
+    final impersonating = ref.watch(isImpersonatingProvider);
     final mode = ref.watch(adminModeControllerProvider);
     final isSuperAdmin = me?.role == Role.superAdmin;
     final isAdmin = isSuperAdmin || me?.role == Role.admin;
     final online = ref.watch(connectivityStatusProvider).value ?? true;
+    // En observation, tout ce qui écrit ou engage le compte réel disparaît :
+    // le serveur les refuse déjà, les afficher ne ferait que promettre en vain.
+    final canAct = online && !impersonating;
     // Ma fiche et mon foyer, depuis la vue égocentrée : les gestes de vie
     // courante s'appliquent à la personne, pas au `SelfPerson` d'auth.
     final view = ref.watch(egocentricViewProvider).value;
@@ -84,8 +86,8 @@ class SettingsPage extends ConsumerWidget {
                   style: TextStyle(color: colors.textMuted),
                 ),
                 trailing: const Icon(Icons.chevron_right),
-                enabled: online,
-                onTap: online && view != null
+                enabled: canAct,
+                onTap: canAct && view != null
                     ? () => showLifeEventsSheet(context, ref, person: mySelf, view: view)
                     : null,
               ),
@@ -93,8 +95,9 @@ class SettingsPage extends ConsumerWidget {
             const SizedBox(height: 16),
           ],
           // La console de maintenance : doublons, transfert, rôles, liens
-          // arbitraires. Invisible pour un membre, qui n'a rien à y faire.
-          if (isAdmin) ...[
+          // arbitraires. Invisible pour un membre, qui n'a rien à y faire —
+          // et pendant une observation, où elle ne répondrait que des 403.
+          if (isAdmin && !impersonating) ...[
             Card(
               color: colors.surface,
               shape: RoundedRectangleBorder(
@@ -114,7 +117,9 @@ class SettingsPage extends ConsumerWidget {
             ),
             const SizedBox(height: 16),
           ],
-          if (isSuperAdmin)
+          // La bascule de mode est sans objet en observation : c'est le rôle de
+          // la personne observée qui borne sa vue.
+          if (isSuperAdmin && !impersonating)
             Card(
               color: mode == AdminMode.superView ? colors.accentSoft : colors.surface,
               shape: RoundedRectangleBorder(
@@ -134,37 +139,53 @@ class SettingsPage extends ConsumerWidget {
               ),
             ),
           const SizedBox(height: 16),
-          ListTile(
-            leading: Icon(Icons.logout, color: colors.terracotta),
-            title: Text('Se déconnecter', style: TextStyle(color: colors.terracotta)),
-            onTap: () => ref.read(sessionControllerProvider.notifier).logout(),
-          ),
+          // En observation, la seule sortie proposée ici est le retour à soi :
+          // « se déconnecter » déconnecterait le super admin, et « supprimer
+          // mon compte » viserait sa propre fiche, pas celle qu'il regarde.
+          if (impersonating)
+            ListTile(
+              leading: Icon(Icons.visibility_off_outlined, color: colors.terracotta),
+              title: Text(
+                'Quitter la vue de ${me?.firstName ?? 'cette personne'}',
+                style: TextStyle(color: colors.terracotta),
+              ),
+              onTap: () => stopImpersonation(ref),
+            )
+          else
+            ListTile(
+              leading: Icon(Icons.logout, color: colors.terracotta),
+              title: Text('Se déconnecter', style: TextStyle(color: colors.terracotta)),
+              onTap: () => ref.read(sessionControllerProvider.notifier).logout(),
+            ),
         ],
       ),
       // Suppression de compte : épinglée tout en bas de la page, discrète, pour
       // ne pas la confondre avec « Se déconnecter » — mais accessible (stores).
-      bottomNavigationBar: SafeArea(
-        top: false,
-        child: Padding(
-          padding: const EdgeInsets.only(top: 4, bottom: 8),
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              TextButton(
-                onPressed: () => context.push(AppRoutes.deleteAccount),
-                child: Text(
-                  'Supprimer mon compte',
-                  style: TextStyle(
-                    color: colors.textMuted,
-                    fontSize: 13,
-                    decoration: TextDecoration.underline,
-                  ),
+      // Masquée en observation : elle viserait le compte du super admin.
+      bottomNavigationBar: impersonating
+          ? null
+          : SafeArea(
+              top: false,
+              child: Padding(
+                padding: const EdgeInsets.only(top: 4, bottom: 8),
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    TextButton(
+                      onPressed: () => context.push(AppRoutes.deleteAccount),
+                      child: Text(
+                        'Supprimer mon compte',
+                        style: TextStyle(
+                          color: colors.textMuted,
+                          fontSize: 13,
+                          decoration: TextDecoration.underline,
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
               ),
-            ],
-          ),
-        ),
-      ),
+            ),
     );
   }
 

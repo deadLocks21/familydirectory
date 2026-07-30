@@ -472,12 +472,16 @@ final class AdminServiceProvider
 
 String _$adminServiceHash() => r'511b9ca36a341247fcc1e10670d8e1eaf7b08a63';
 
-/// Liste à plat des fiches administrables. Se recharge avec le mode admin.
+/// Liste à plat des fiches administrables. Se recharge avec le mode admin,
+/// et à l'entrée/sortie d'une observation (la console suit alors le rôle de la
+/// personne observée — un membre n'y a pas accès).
 
 @ProviderFor(adminPersons)
 final adminPersonsProvider = AdminPersonsProvider._();
 
-/// Liste à plat des fiches administrables. Se recharge avec le mode admin.
+/// Liste à plat des fiches administrables. Se recharge avec le mode admin,
+/// et à l'entrée/sortie d'une observation (la console suit alors le rôle de la
+/// personne observée — un membre n'y a pas accès).
 
 final class AdminPersonsProvider
     extends
@@ -487,7 +491,9 @@ final class AdminPersonsProvider
           FutureOr<List<SelfPerson>>
         >
     with $FutureModifier<List<SelfPerson>>, $FutureProvider<List<SelfPerson>> {
-  /// Liste à plat des fiches administrables. Se recharge avec le mode admin.
+  /// Liste à plat des fiches administrables. Se recharge avec le mode admin,
+  /// et à l'entrée/sortie d'une observation (la console suit alors le rôle de la
+  /// personne observée — un membre n'y a pas accès).
   AdminPersonsProvider._()
     : super(
         from: null,
@@ -514,7 +520,7 @@ final class AdminPersonsProvider
   }
 }
 
-String _$adminPersonsHash() => r'b994511556e200c6299a13ea7827337eb55b15cd';
+String _$adminPersonsHash() => r'6d5582804ccbf2c9ff9157540df23137d99e68d1';
 
 @ProviderFor(calendarService)
 final calendarServiceProvider = CalendarServiceProvider._();
@@ -559,13 +565,15 @@ final class CalendarServiceProvider
 String _$calendarServiceHash() => r'd17f8da32a6f2af33128d0b7bdb52f5ef666f266';
 
 /// LA vue égocentrée filtrée : source unique d'Annuaire / Carte / Arbre / Anniv.
-/// Se recharge quand le mode admin change.
+/// Se recharge quand le mode admin change, et à l'entrée/sortie d'une
+/// observation — sans quoi on garderait à l'écran un mélange des deux vues.
 
 @ProviderFor(egocentricView)
 final egocentricViewProvider = EgocentricViewProvider._();
 
 /// LA vue égocentrée filtrée : source unique d'Annuaire / Carte / Arbre / Anniv.
-/// Se recharge quand le mode admin change.
+/// Se recharge quand le mode admin change, et à l'entrée/sortie d'une
+/// observation — sans quoi on garderait à l'écran un mélange des deux vues.
 
 final class EgocentricViewProvider
     extends
@@ -576,7 +584,8 @@ final class EgocentricViewProvider
         >
     with $FutureModifier<EgocentricView>, $FutureProvider<EgocentricView> {
   /// LA vue égocentrée filtrée : source unique d'Annuaire / Carte / Arbre / Anniv.
-  /// Se recharge quand le mode admin change.
+  /// Se recharge quand le mode admin change, et à l'entrée/sortie d'une
+  /// observation — sans quoi on garderait à l'écran un mélange des deux vues.
   EgocentricViewProvider._()
     : super(
         from: null,
@@ -603,4 +612,4 @@ final class EgocentricViewProvider
   }
 }
 
-String _$egocentricViewHash() => r'e5a7e573f94442847bb067f119c605cb69b128f1';
+String _$egocentricViewHash() => r'75cfc36b2835fae7ccdb392fcc10b23e7562deef';
