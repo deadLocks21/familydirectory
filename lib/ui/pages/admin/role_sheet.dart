@@ -88,14 +88,19 @@ class _RoleSheetState extends ConsumerState<_RoleSheet> {
                 title: Text('Admin de branche'),
                 subtitle: Text('Tout dans la borne 3 niveaux'),
               ),
-              RadioListTile<Role>(
-                contentPadding: EdgeInsets.zero,
-                value: Role.superAdmin,
-                title: Text('Super admin'),
-                subtitle: Text('Tout, à tous les niveaux'),
-              ),
             ],
           ),
+        ),
+        // Le rôle super admin ne s'attribue pas depuis l'app : l'API refuse la
+        // valeur, seule la ligne de commande la donne. On l'explique plutôt que
+        // d'afficher une option qui échouerait.
+        const SizedBox(height: 8),
+        Text(
+          widget.person.role == Role.superAdmin
+              ? 'Actuellement super admin. La rétrogradation se fait ici ; '
+                    'repasser en super admin demande la ligne de commande.'
+              : 'Le rôle super admin ne s’attribue qu’en ligne de commande.',
+          style: TextStyle(fontSize: 13, color: colors.textMuted),
         ),
         if (_error != null) ...[
           const SizedBox(height: 12),
