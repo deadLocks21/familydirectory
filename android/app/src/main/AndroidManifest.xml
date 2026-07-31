@@ -4,7 +4,7 @@
          déclarent à part pour l'outillage Flutter. -->
     <uses-permission android:name="android.permission.INTERNET"/>
     <application
-        android:label="familydirectory"
+        android:label="Ma Tribu"
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher">
         <activity

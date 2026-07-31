@@ -7,7 +7,7 @@
 	<key>CFBundleDevelopmentRegion</key>
 	<string>$(DEVELOPMENT_LANGUAGE)</string>
 	<key>CFBundleDisplayName</key>
-	<string>Family Directory App</string>
+	<string>Ma Tribu</string>
 	<key>CFBundleExecutable</key>
 	<string>$(EXECUTABLE_NAME)</string>
 	<key>CFBundleIdentifier</key>
@@ -15,7 +15,7 @@
 	<key>CFBundleInfoDictionaryVersion</key>
 	<string>6.0</string>
 	<key>CFBundleName</key>
-	<string>familydirectory</string>
+	<string>Ma Tribu</string>
 	<key>CFBundlePackageType</key>
 	<string>APPL</string>
 	<key>CFBundleShortVersionString</key>
@@ -39,6 +39,13 @@
 	</array>
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
+	<!-- Ma Tribu ne demande jamais la position : la carte n'affiche que les
+	     proches, aucun code de l'app n'appelle CoreLocation. Mais le SDK Mapbox
+	     *référence* l'API de localisation, et le scan statique d'Apple exige
+	     alors la purpose string (ITMS-90683), sinon chaque upload repart avec un
+	     avertissement. Chaîne jamais présentée à l'utilisateur en pratique. -->
+	<key>NSLocationWhenInUseUsageDescription</key>
+	<string>Ma Tribu n'accède pas à votre position. Cette mention est requise par la bibliothèque de cartographie utilisée pour afficher la carte des proches.</string>
 	<key>UIApplicationSceneManifest</key>
 	<dict>
 		<key>UIApplicationSupportsMultipleScenes</key>

@@ -5,7 +5,7 @@
 // 'flutter create' template.
 
 // The application's name. By default this is also the title of the Flutter window.
-PRODUCT_NAME = family_directory
+PRODUCT_NAME = Ma Tribu
 
 // The application's bundle identifier
 PRODUCT_BUNDLE_IDENTIFIER = fr.dtfh.familyDirectory
