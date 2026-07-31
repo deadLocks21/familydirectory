@@ -320,6 +320,30 @@ jobs:
             --dart-define=SIGNOZ_INGESTION_KEY="$SIGNOZ_INGESTION_KEY" \
             --dart-define=SIGNOZ_ENV="$SIGNOZ_ENV"
 
+      - name: Vérifier la déclaration de conformité au chiffrement (iOS)
+        # `ITSAppUsesNonExemptEncryption` vit dans ios/Runner/Info.plist et
+        # répond « non » à la question par build, sans quoi le build arrive en
+        # « Missing Compliance » dans App Store Connect et reste bloqué avant
+        # les testeurs. La clé peut disparaître de l'IPA sans que personne le
+        # voie (plist réécrit, régénération du projet Xcode) : on échoue ici
+        # plutôt que de le découvrir après l'upload.
+        #
+        # Ne couvre PAS la déclaration au niveau de l'app (« algorithmes de
+        # chiffrement propriétaires ou non standard ? ») : celle-là se répond
+        # une seule fois à la main dans App Store Connect, aucune clé Info.plist
+        # ne la pilote.
+        run: |
+          IPA_PATH=$(find build/ios/ipa -type f -name '*.ipa' | head -1)
+          # Passage par un fichier : l'Info.plist d'une IPA est au format binaire
+          # et une substitution de commande le tronquerait au premier octet nul.
+          unzip -p "$IPA_PATH" 'Payload/*.app/Info.plist' > "$RUNNER_TEMP/ipa-info.plist"
+          VALUE=$(plutil -extract ITSAppUsesNonExemptEncryption raw -o - "$RUNNER_TEMP/ipa-info.plist" 2>/dev/null || true)
+          if [ "$VALUE" != "false" ]; then
+            echo "::error::ITSAppUsesNonExemptEncryption absent ou != false dans l'IPA (valeur lue : '${VALUE:-<absente>}'). Le build partirait en « Missing Compliance »."
+            exit 1
+          fi
+          echo "✓ ITSAppUsesNonExemptEncryption = false"
+
       - name: Upload IPA artifact
         uses: actions/upload-artifact@v4
         with:
