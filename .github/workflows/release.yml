@@ -19,6 +19,8 @@
 #                      le build automatiquement).
 #      publish-web     Charge l'artifact, pousse :X.Y.Z / :sha / :latest sur
 #                      Docker Hub, puis déclenche docker-updater.
+#   6) promote-android Promeut la release internal vers la piste fermée
+#                      "alpha", sans la retirer de l'internal.
 #   Une publication store qui échoue se relance seule (re-run du job) sans
 #   toucher à la Release déjà créée.
 #
@@ -55,6 +57,10 @@
 # Pré-requis Play Console : l'app `fr.dtfh.familydirectory` doit exister dans la
 # console et un premier AAB peut devoir être uploadé manuellement avant que
 # l'API accepte les publications automatiques sur la piste internal.
+# Pré-requis piste fermée « alpha » : liste de testeurs (emails ou groupe
+# Google) rattachée à la piste, testeurs ayant accepté le lien d'opt-in, et
+# déclarations « Contenu de l'application » complètes. Plus strict que
+# l'internal : chaque release en piste fermée passe par la revue Google.
 # Pré-requis App Store Connect : app Ma Tribu (bundle `fr.dtfh.familydirectory`,
 # plateforme iOS) créée + groupe TestFlight interne. Le provisioning profile
 # App Store est généré automatiquement au premier build par
@@ -114,6 +120,11 @@ jobs:
     needs: prepare
     runs-on: ubuntu-latest
     timeout-minutes: 30
+
+    # Le version code est consommé par `promote-android`, qui cible ainsi la
+    # release à promouvoir explicitement plutôt que « la dernière de l'internal ».
+    outputs:
+      build_number: ${{ steps.build-number.outputs.build_number }}
 
     env:
       PACKAGE_NAME: "fr.dtfh.familydirectory"
@@ -463,6 +474,49 @@ jobs:
             --bundle "$AAB_PATH" \
             --track internal \
             --release-notes "@file:release_notes_android.json"
+
+  promote-android:
+    name: Promote Android to closed testing
+    # Job distinct de `publish-android`, et pas une étape de plus dans celui-ci :
+    # si la promotion échoue, un « Re-run failed jobs » la rejoue seule. Fondue
+    # dans `publish-android`, elle forcerait le re-run à repasser par
+    # `bundles publish` avec un version code déjà consommé — que l'API Play
+    # refuse. Pas de checkout ni d'artifact : la promotion ne manipule aucun
+    # fichier, seulement une release déjà en ligne.
+    needs: [build-android, publish-android]
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    env:
+      PACKAGE_NAME: "fr.dtfh.familydirectory"
+      GCLOUD_SERVICE_ACCOUNT_CREDENTIALS: ${{ secrets.GCLOUD_SERVICE_ACCOUNT_CREDENTIALS }}
+
+    steps:
+      - name: Setup Python (requis par codemagic-cli-tools)
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install codemagic-cli-tools
+        run: pip install codemagic-cli-tools
+
+      - name: Promote to closed testing (alpha track)
+        # `promote-release` ajoute la release à la piste cible SANS la retirer
+        # de la source : la version reste servie en internal (diffusion en
+        # minutes) et part en plus vers les testeurs fermés. Les notes de
+        # version de l'upload internal suivent la release, d'où l'absence de
+        # `--release-notes` ici.
+        #
+        # Contrairement à l'internal, une release en piste fermée passe par la
+        # revue Google : ce job est vert dès l'appel, mais la release reste « en
+        # cours d'examen » quelques heures avant d'atteindre les testeurs.
+        run: |
+          google-play tracks promote-release \
+            --package-name "$PACKAGE_NAME" \
+            --credentials "@env:GCLOUD_SERVICE_ACCOUNT_CREDENTIALS" \
+            --source-track internal \
+            --target-track alpha \
+            --version-code-filter "${{ needs.build-android.outputs.build_number }}"
 
   publish-ios:
     name: Publish iOS to TestFlight
