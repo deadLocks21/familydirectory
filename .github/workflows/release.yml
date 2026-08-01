@@ -21,6 +21,9 @@
 #                      Docker Hub, puis déclenche docker-updater.
 #   6) promote-android Promeut la release internal vers la piste fermée
 #                      "alpha", sans la retirer de l'internal.
+#      promote-ios     Rattache la build au groupe TestFlight externe
+#                      « Ma Tribu Externals » et la soumet à la beta app
+#                      review Apple (les testeurs internes l'ont déjà).
 #   Une publication store qui échoue se relance seule (re-run du job) sans
 #   toucher à la Release déjà créée.
 #
@@ -65,6 +68,12 @@
 # plateforme iOS) créée + groupe TestFlight interne. Le provisioning profile
 # App Store est généré automatiquement au premier build par
 # `fetch-signing-files --create`.
+# Pré-requis test externe : groupe TestFlight EXTERNE « Ma Tribu Externals »
+# créé, et « Test Information » renseignée (description, email de retour,
+# coordonnées) — la beta app review la réclame et échoue sans elle. La
+# connexion se faisant par téléphone + code SMS, il faut aussi fournir au
+# relecteur Apple un compte de démonstration utilisable sans recevoir le SMS
+# de la famille, sinon la review est rejetée faute de pouvoir se connecter.
 name: Release
 
 on:
@@ -236,6 +245,11 @@ jobs:
     needs: prepare
     runs-on: macos-15
     timeout-minutes: 60
+
+    # Le build number est consommé par `promote-ios` : avec la version, il
+    # désigne la build à soumettre au test externe.
+    outputs:
+      build_number: ${{ steps.build-number.outputs.build_number }}
 
     env:
       APP_STORE_CONNECT_KEY_IDENTIFIER: ${{ secrets.APP_STORE_CONNECT_KEY_IDENTIFIER }}
@@ -552,21 +566,88 @@ jobs:
           WHATS_NEW=$(jq -r '.[] | select(.language=="fr-FR") | .text' release_notes.json)
           IPA_PATH=$(find artifacts -type f -name '*.ipa' | head -1)
           echo "Uploading: $IPA_PATH"
-          # Test INTERNE uniquement : on ne passe NI `--testflight` NI
-          # `--beta-group`.
-          #   - `--testflight` soumettrait le build à la beta app review Apple
-          #     (= test EXTERNE), qui exige les infos « Test Information »
-          #     (Feedback Email, Beta App Review Information). Inutile et
-          #     bloquant pour de l'interne.
-          #   - `--beta-group` ne sert qu'aux groupes externes ; l'API refuse
-          #     d'y assigner un groupe interne.
-          # Les testeurs internes (rôles App Store Connect) reçoivent
-          # automatiquement tout build une fois traité par Apple.
+          # Upload seul : ni `--testflight` ni `--beta-group`. Les testeurs
+          # internes (rôles App Store Connect) reçoivent automatiquement tout
+          # build une fois traité par Apple — rien à demander pour eux.
+          # Le test EXTERNE (rattachement au groupe + beta app review) est le
+          # job `promote-ios`, séparé pour rester rejouable sans re-uploader
+          # l'IPA. `--beta-group` ne sert qu'aux groupes externes de toute
+          # façon : l'API refuse d'y assigner un groupe interne.
           app-store-connect publish \
             --path "$IPA_PATH" \
             --locale fr-FR \
             --whats-new "$WHATS_NEW" \
             --max-find-build-wait 90
+
+  promote-ios:
+    name: Promote iOS to external testing
+    # Même découpage que côté Android, pour la même raison : job distinct de
+    # `publish-ios`, donc un « Re-run failed jobs » rejoue la seule soumission
+    # externe. Fondue dans `publish-ios`, elle forcerait le re-run à
+    # re-uploader l'IPA — refusée, le build number étant déjà pris.
+    #
+    # Tourne sur ubuntu : uniquement des appels à l'API App Store Connect, ni
+    # Xcode ni trousseau. Vérifié : `builds list`, `beta-groups add-build` et
+    # `builds submit-to-testflight` s'exécutent sur python:3.12-slim.
+    needs: [prepare, build-ios, publish-ios]
+    runs-on: ubuntu-latest
+    timeout-minutes: 100
+
+    env:
+      APP_STORE_CONNECT_KEY_IDENTIFIER: ${{ secrets.APP_STORE_CONNECT_KEY_IDENTIFIER }}
+      APP_STORE_CONNECT_ISSUER_ID: ${{ secrets.APP_STORE_CONNECT_ISSUER_ID }}
+      APP_STORE_CONNECT_PRIVATE_KEY: ${{ secrets.APP_STORE_CONNECT_PRIVATE_KEY }}
+      APP_STORE_APPLE_ID: ${{ vars.APP_STORE_APPLE_ID }}
+      BETA_GROUP: "Ma Tribu Externals"
+      VERSION: ${{ needs.prepare.outputs.version }}
+      BUILD_NUMBER: ${{ needs.build-ios.outputs.build_number }}
+
+    steps:
+      - name: Setup Python (requis par codemagic-cli-tools)
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install codemagic-cli-tools
+        run: pip install codemagic-cli-tools
+
+      - name: Resolve build id
+        id: build
+        # Les deux actions suivantes prennent l'identifiant App Store Connect
+        # de la build, pas son numéro. Le couple (version, build number)
+        # la désigne sans ambiguïté — pas de « la dernière en date ».
+        run: |
+          BUILD_ID=$(app-store-connect builds list \
+            --app-id "$APP_STORE_APPLE_ID" \
+            --pre-release-version "$VERSION" \
+            --build-version-number "$BUILD_NUMBER" \
+            --platform IOS \
+            --json | jq -r '.[0].id // empty')
+          if [ -z "$BUILD_ID" ]; then
+            echo "::error::Build $VERSION ($BUILD_NUMBER) introuvable sur App Store Connect."
+            exit 1
+          fi
+          echo "Build id: $BUILD_ID"
+          echo "build_id=$BUILD_ID" >> "$GITHUB_OUTPUT"
+
+      - name: Add build to external group + submit for beta review
+        # Ordre repris de `app-store-connect publish` : rattachement au groupe
+        # d'abord, soumission ensuite. Le « What to Test » vu par les testeurs
+        # externes est celui posé à l'upload (`--whats-new`, cf. publish-ios) :
+        # rien à redonner ici.
+        #
+        # Contrairement à l'interne, chaque build soumise au test externe passe
+        # par la beta app review Apple — délai de quelques heures à quelques
+        # jours, et un rejet possible. `--expire-build-submitted-for-review`
+        # retire de la file une build précédente encore en attente : les
+        # testeurs externes ne l'ont pas encore, elle n'a plus lieu d'être.
+        run: |
+          BUILD_ID="${{ steps.build.outputs.build_id }}"
+          app-store-connect beta-groups add-build "$BUILD_ID" \
+            --beta-group "$BETA_GROUP"
+          app-store-connect builds submit-to-testflight "$BUILD_ID" \
+            --max-build-processing-wait 90 \
+            --expire-build-submitted-for-review
 
   publish-web:
     name: Publish Web to Docker Hub + VPS
