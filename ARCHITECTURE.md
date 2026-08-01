@@ -42,7 +42,7 @@
 - **Riverpod = seule couche infrastructure.** Toute la DI et tout l'état vivent dans `infrastructure/**/providers/` (+ quelques providers d'état d'écran dans `ui/`). Codegen `@riverpod` partout.
 - **Lecture hors-ligne, écriture en ligne.** L'app démarre et se consulte depuis un **cache drift** ; **toute écriture exige le réseau** (sinon action désactivée + **bannière « Hors connexion »**). Pas de file de synchronisation conflictuelle (cf. §10).
 - **JSON écrit à la main.** Pas de `freezed`/`json_serializable`. `build_runner` est **réservé à Riverpod** (et drift). Les `fromJson`/`toJson` sont du Dart explicite et lisible.
-- **Un jumeau `InMemory*` par port.** Chaque interface Domain a une impl concrète (`dio.*`/`drift.*`/`shared_preferences.*`) **et** une impl mémoire (tests + mode démo/web).
+- **Un jumeau `InMemory*` par port.** Chaque interface Domain a une impl concrète (`dio.*`/`drift.*`/`shared_preferences.*`) **et** une impl mémoire (tests + mode démo/web). Le mode démo s'obtient à la compilation (pas d'`API_BASE_URL`) **ou à l'exécution**, en saisissant le numéro de démonstration — c'est le compte des relecteurs des stores (§6.5).
 - **Imports absolus** : `package:family_directory/...`, jamais de `../`.
 - **La parenté est calculée côté serveur.** L'app ne contient **aucun** moteur de parenté : elle reçoit le libellé du lien (« Cousin germain ») et le *tier* de visibilité dans les DTO de la vue égocentrée (§11).
 
@@ -571,6 +571,18 @@ Future<List<PersonDto>> directory(Ref ref) async {
 
 L'UI fait `ref.watch(directoryProvider)` et reçoit un `AsyncValue<List<PersonDto>>`. Elle ignore tout de Dio, drift, du filtrage : c'est l'intérêt de la règle.
 
+#### Le mode démo est un **état**, pas une constante de compilation
+
+`demoModeProvider` est un `Notifier` (`DemoMode`, `infrastructure/providers/app.providers.dart`). Il naît de la compilation — `compiledDemoModeProvider`, vrai quand aucune `API_BASE_URL` n'est fournie — mais il peut basculer **en cours de route** : saisir le **numéro de démonstration** (`demoPhoneProvider`, `06 39 98 00 00`, plage ARCEP réservée à la fiction) sur l'écran de connexion appelle `enable()`, et tous les `*_repository_provider` qui le `watch` reprennent leur jumeau `InMemory*` — auth, personnes, foyers, liens, admin, calendrier, cache, `SessionStore`.
+
+C'est ce qui donne un **compte de démonstration** aux relecteurs Apple et Google : la connexion passe par un SMS qu'ils ne peuvent pas recevoir, et ce numéro leur ouvre à la place une famille figée, sans réseau ni écriture réelle. La bascule vit en mémoire seulement : `logout()` (et la suppression de compte) appellent `reset()`, le redémarrage repart de la compilation.
+
+```dart
+if (phone == PhoneNumber.parse(ref.read(demoPhoneProvider))) {
+  ref.read(demoModeProvider.notifier).enable();   // avant l'appel : c'est ce qui choisit le dépôt
+}
+```
+
 ---
 
 ## 7. Couche UI
@@ -924,7 +936,7 @@ class MaTribuApp extends ConsumerWidget {
 | **Codegen** | `build_runner` réservé à **Riverpod** (`*.g.dart`) et **drift**. |
 | **Nommage fichiers** | Domain : `person.dart`, `person.repository.dart` (port). Application : `*.service.dart`, `*.usecase.dart`, `*.dto.dart`. Infra : `dio.*.repository.dart`, `in_memory.*.repository.dart`, `drift.*.repository.dart`, `shared_preferences.*.dart`. UI : `*.page.dart`, `*.widget.dart`, `*.provider.dart`. |
 | **Nommage classes** | Interface `XRepository`/`XService` ; impls `DioX`, `InMemoryX`, `DriftX`, `SharedPreferencesX` ; DTO `XDto` ; usecase `XUseCase`. |
-| **Jumeaux** | Chaque port a son `InMemory*` (tests + démo/web). Sélection via `demoModeProvider` dans le `*_repository_provider`. |
+| **Jumeaux** | Chaque port a son `InMemory*` (tests + démo/web). Sélection via `demoModeProvider` dans le `*_repository_provider` — état, pas constante : le numéro de démonstration bascule l'app en mémoire à l'exécution (§6.5). |
 | **Riverpod** | `@riverpod` (codegen), `keepAlive` pour le transverse (Dio, session, connectivité, router). Providers dans `infrastructure/**/providers/` ; état d'écran dans `ui/pages/**/providers/`. |
 | **Erreurs** | L'infra traduit les erreurs HTTP en exceptions **Domain** ; l'UI n'attrape jamais de `DioException`. |
 | **Config** | `--dart-define` (`API_BASE_URL`, `MAPBOX_TOKEN`), pas de flavors, pas de secrets commités. |

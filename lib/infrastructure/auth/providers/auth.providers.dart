@@ -120,6 +120,13 @@ class SessionController extends _$SessionController {
     } on AuthException catch (e) {
       return e.message;
     }
+    // Le numéro de démonstration bascule toute l'app en mémoire, même dans un
+    // build branché sur l'API : c'est le compte que reçoivent les relecteurs
+    // Apple et Google (BRIEF §12). Avant l'appel, puisque c'est cette bascule
+    // qui choisit le dépôt — et le SMS — qui vont le servir.
+    if (phone == PhoneNumber.parse(ref.read(demoPhoneProvider))) {
+      ref.read(demoModeProvider.notifier).enable();
+    }
     try {
       final expiresAt = await _auth.requestOtp(phone);
       state = OtpRequested(phone: phone, expiresAt: expiresAt);
@@ -160,7 +167,13 @@ class SessionController extends _$SessionController {
     }
   }
 
-  void backToPhone() => state = const Anonymous();
+  void backToPhone() {
+    state = const Anonymous();
+    // Revenir à l'écran de connexion, c'est revenir au vrai backend : sinon un
+    // numéro de démo tapé par erreur enfermerait la personne dans la famille
+    // fictive, où son propre numéro serait « inconnu ».
+    _leaveDemoMode();
+  }
 
   Future<void> logout() async {
     // Une observation en cours tombe d'abord : sinon la requête de déconnexion
@@ -174,7 +187,14 @@ class SessionController extends _$SessionController {
     };
     if (session != null) await _auth.logout(session);
     state = const Anonymous();
+    // La démo meurt avec la session : le suivant qui se connecte retrouve le
+    // vrai backend. Après coup seulement — la couper avant, ce serait envoyer
+    // la déconnexion chez Dio avec un jeton de démo.
+    _leaveDemoMode();
   }
+
+  /// Rend l'app au backend prévu par la compilation. Sans effet sur un build démo.
+  void _leaveDemoMode() => ref.read(demoModeProvider.notifier).reset();
 
   /// Numéro (identité de connexion) de la personne connectée, ou null.
   PhoneNumber? _currentSelfPhone() {
@@ -218,6 +238,7 @@ class SessionController extends _$SessionController {
     try {
       await _auth.deleteAccount(phone, code);
       state = const Anonymous();
+      _leaveDemoMode();
       return null;
     } on AuthException catch (e) {
       return e.message;

@@ -76,7 +76,7 @@ class _PhoneEntryPageState extends ConsumerState<PhoneEntryPage> {
                   if (isDemo) ...[
                     const SizedBox(height: 8),
                     Text(
-                      'Mode démo : 0612345678, code 000000.',
+                      'Mode démo : ${ref.watch(demoPhoneProvider)}, code 000000.',
                       style: TextStyle(color: colors.textMuted, fontSize: 12),
                     ),
                   ],

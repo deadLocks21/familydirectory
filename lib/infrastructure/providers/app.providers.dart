@@ -1,13 +1,44 @@
 import 'package:familydirectory/core/domain/model/enums.dart';
 import 'package:familydirectory/infrastructure/geocoding/mapbox_geocoding.service.dart';
+import 'package:familydirectory/infrastructure/in_memory/in_memory_backend.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 part 'app.providers.g.dart';
 
-/// Mode démo : actif quand aucune `API_BASE_URL` n'est fournie (--dart-define).
-/// Sélectionne les jumeaux `InMemory*` plutôt que Dio.
+/// Ce que dit la compilation : sans `API_BASE_URL` (--dart-define), il n'y a
+/// aucun backend à joindre — l'app naît en mode démo. Provider à part pour
+/// rester le seul point à surcharger dans les tests (« et si on était branché
+/// sur l'API ? »).
 @Riverpod(keepAlive: true)
-bool demoMode(Ref ref) => const String.fromEnvironment('API_BASE_URL').isEmpty;
+bool compiledDemoMode(Ref ref) =>
+    const String.fromEnvironment('API_BASE_URL').isEmpty;
+
+/// Le numéro qui ouvre le mode démo, et l'identité de l'ego pré-câblé.
+@Riverpod(keepAlive: true)
+String demoPhone(Ref ref) => InMemoryBackend.demoPhone;
+
+/// Mode démo : les jumeaux `InMemory*` plutôt que Dio, sur **toute** l'app.
+///
+/// Deux portes d'entrée :
+/// - **la compilation** — pas d'`API_BASE_URL`, donc rien à joindre ;
+/// - **la saisie du numéro de démonstration** sur l'écran de connexion, y
+///   compris dans un build branché sur l'API (cf. `SessionController.requestOtp`).
+///   C'est le compte des relecteurs Apple et Google : une famille figée, aucun
+///   SMS, aucune écriture dans la vraie base — donc une revue prévisible.
+///
+/// La bascule ne se persiste nulle part : elle meurt à la déconnexion (`reset`)
+/// comme au redémarrage, et `InMemorySessionStore` avec elle.
+@Riverpod(keepAlive: true)
+class DemoMode extends _$DemoMode {
+  @override
+  bool build() => ref.watch(compiledDemoModeProvider);
+
+  /// Bascule toute l'app en mémoire. Sans effet si elle y est déjà.
+  void enable() => state = true;
+
+  /// Rend l'app à ce que dit la compilation — donc au vrai backend, sauf build démo.
+  void reset() => ref.invalidateSelf();
+}
 
 @Riverpod(keepAlive: true)
 String apiBaseUrl(Ref ref) =>

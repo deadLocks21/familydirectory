@@ -17,7 +17,11 @@ class InMemoryBackend {
   }
   static final InMemoryBackend instance = InMemoryBackend._();
 
-  static const demoPhone = '0612345678';
+  /// Le numéro de la démo — pris dans la plage `06 39 98 XX XX` que l'ARCEP
+  /// réserve à la fiction. Aucun abonné ne peut le porter : le saisir dans un
+  /// build de production bascule l'app en mémoire (cf. `DemoMode`) sans risquer
+  /// de détourner la connexion d'un vrai membre de la famille.
+  static const demoPhone = '0639980000';
   static const _uuid = Uuid();
 
   late SelfPerson me;

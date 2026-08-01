@@ -8,19 +8,145 @@ part of 'app.providers.dart';
 
 // GENERATED CODE - DO NOT MODIFY BY HAND
 // ignore_for_file: type=lint, type=warning
-/// Mode démo : actif quand aucune `API_BASE_URL` n'est fournie (--dart-define).
-/// Sélectionne les jumeaux `InMemory*` plutôt que Dio.
+/// Ce que dit la compilation : sans `API_BASE_URL` (--dart-define), il n'y a
+/// aucun backend à joindre — l'app naît en mode démo. Provider à part pour
+/// rester le seul point à surcharger dans les tests (« et si on était branché
+/// sur l'API ? »).
 
-@ProviderFor(demoMode)
+@ProviderFor(compiledDemoMode)
+final compiledDemoModeProvider = CompiledDemoModeProvider._();
+
+/// Ce que dit la compilation : sans `API_BASE_URL` (--dart-define), il n'y a
+/// aucun backend à joindre — l'app naît en mode démo. Provider à part pour
+/// rester le seul point à surcharger dans les tests (« et si on était branché
+/// sur l'API ? »).
+
+final class CompiledDemoModeProvider
+    extends $FunctionalProvider<bool, bool, bool>
+    with $Provider<bool> {
+  /// Ce que dit la compilation : sans `API_BASE_URL` (--dart-define), il n'y a
+  /// aucun backend à joindre — l'app naît en mode démo. Provider à part pour
+  /// rester le seul point à surcharger dans les tests (« et si on était branché
+  /// sur l'API ? »).
+  CompiledDemoModeProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'compiledDemoModeProvider',
+        isAutoDispose: false,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$compiledDemoModeHash();
+
+  @$internal
+  @override
+  $ProviderElement<bool> $createElement($ProviderPointer pointer) =>
+      $ProviderElement(pointer);
+
+  @override
+  bool create(Ref ref) {
+    return compiledDemoMode(ref);
+  }
+
+  /// {@macro riverpod.override_with_value}
+  Override overrideWithValue(bool value) {
+    return $ProviderOverride(
+      origin: this,
+      providerOverride: $SyncValueProvider<bool>(value),
+    );
+  }
+}
+
+String _$compiledDemoModeHash() => r'd1e7b372e4e112f82a46a0b648afc75fa4b48f8f';
+
+/// Le numéro qui ouvre le mode démo, et l'identité de l'ego pré-câblé.
+
+@ProviderFor(demoPhone)
+final demoPhoneProvider = DemoPhoneProvider._();
+
+/// Le numéro qui ouvre le mode démo, et l'identité de l'ego pré-câblé.
+
+final class DemoPhoneProvider
+    extends $FunctionalProvider<String, String, String>
+    with $Provider<String> {
+  /// Le numéro qui ouvre le mode démo, et l'identité de l'ego pré-câblé.
+  DemoPhoneProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'demoPhoneProvider',
+        isAutoDispose: false,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$demoPhoneHash();
+
+  @$internal
+  @override
+  $ProviderElement<String> $createElement($ProviderPointer pointer) =>
+      $ProviderElement(pointer);
+
+  @override
+  String create(Ref ref) {
+    return demoPhone(ref);
+  }
+
+  /// {@macro riverpod.override_with_value}
+  Override overrideWithValue(String value) {
+    return $ProviderOverride(
+      origin: this,
+      providerOverride: $SyncValueProvider<String>(value),
+    );
+  }
+}
+
+String _$demoPhoneHash() => r'6d640fae624fe575a08602961920d7913b3e547b';
+
+/// Mode démo : les jumeaux `InMemory*` plutôt que Dio, sur **toute** l'app.
+///
+/// Deux portes d'entrée :
+/// - **la compilation** — pas d'`API_BASE_URL`, donc rien à joindre ;
+/// - **la saisie du numéro de démonstration** sur l'écran de connexion, y
+///   compris dans un build branché sur l'API (cf. `SessionController.requestOtp`).
+///   C'est le compte des relecteurs Apple et Google : une famille figée, aucun
+///   SMS, aucune écriture dans la vraie base — donc une revue prévisible.
+///
+/// La bascule ne se persiste nulle part : elle meurt à la déconnexion (`reset`)
+/// comme au redémarrage, et `InMemorySessionStore` avec elle.
+
+@ProviderFor(DemoMode)
 final demoModeProvider = DemoModeProvider._();
 
-/// Mode démo : actif quand aucune `API_BASE_URL` n'est fournie (--dart-define).
-/// Sélectionne les jumeaux `InMemory*` plutôt que Dio.
-
-final class DemoModeProvider extends $FunctionalProvider<bool, bool, bool>
-    with $Provider<bool> {
-  /// Mode démo : actif quand aucune `API_BASE_URL` n'est fournie (--dart-define).
-  /// Sélectionne les jumeaux `InMemory*` plutôt que Dio.
+/// Mode démo : les jumeaux `InMemory*` plutôt que Dio, sur **toute** l'app.
+///
+/// Deux portes d'entrée :
+/// - **la compilation** — pas d'`API_BASE_URL`, donc rien à joindre ;
+/// - **la saisie du numéro de démonstration** sur l'écran de connexion, y
+///   compris dans un build branché sur l'API (cf. `SessionController.requestOtp`).
+///   C'est le compte des relecteurs Apple et Google : une famille figée, aucun
+///   SMS, aucune écriture dans la vraie base — donc une revue prévisible.
+///
+/// La bascule ne se persiste nulle part : elle meurt à la déconnexion (`reset`)
+/// comme au redémarrage, et `InMemorySessionStore` avec elle.
+final class DemoModeProvider extends $NotifierProvider<DemoMode, bool> {
+  /// Mode démo : les jumeaux `InMemory*` plutôt que Dio, sur **toute** l'app.
+  ///
+  /// Deux portes d'entrée :
+  /// - **la compilation** — pas d'`API_BASE_URL`, donc rien à joindre ;
+  /// - **la saisie du numéro de démonstration** sur l'écran de connexion, y
+  ///   compris dans un build branché sur l'API (cf. `SessionController.requestOtp`).
+  ///   C'est le compte des relecteurs Apple et Google : une famille figée, aucun
+  ///   SMS, aucune écriture dans la vraie base — donc une revue prévisible.
+  ///
+  /// La bascule ne se persiste nulle part : elle meurt à la déconnexion (`reset`)
+  /// comme au redémarrage, et `InMemorySessionStore` avec elle.
   DemoModeProvider._()
     : super(
         from: null,
@@ -37,13 +163,7 @@ final class DemoModeProvider extends $FunctionalProvider<bool, bool, bool>
 
   @$internal
   @override
-  $ProviderElement<bool> $createElement($ProviderPointer pointer) =>
-      $ProviderElement(pointer);
-
-  @override
-  bool create(Ref ref) {
-    return demoMode(ref);
-  }
+  DemoMode create() => DemoMode();
 
   /// {@macro riverpod.override_with_value}
   Override overrideWithValue(bool value) {
@@ -54,7 +174,37 @@ final class DemoModeProvider extends $FunctionalProvider<bool, bool, bool>
   }
 }
 
-String _$demoModeHash() => r'8f052dad7d46508ac06b48cf2cd8c207fdfeb46c';
+String _$demoModeHash() => r'81f255602485201512c8e2114458267e57708c78';
+
+/// Mode démo : les jumeaux `InMemory*` plutôt que Dio, sur **toute** l'app.
+///
+/// Deux portes d'entrée :
+/// - **la compilation** — pas d'`API_BASE_URL`, donc rien à joindre ;
+/// - **la saisie du numéro de démonstration** sur l'écran de connexion, y
+///   compris dans un build branché sur l'API (cf. `SessionController.requestOtp`).
+///   C'est le compte des relecteurs Apple et Google : une famille figée, aucun
+///   SMS, aucune écriture dans la vraie base — donc une revue prévisible.
+///
+/// La bascule ne se persiste nulle part : elle meurt à la déconnexion (`reset`)
+/// comme au redémarrage, et `InMemorySessionStore` avec elle.
+
+abstract class _$DemoMode extends $Notifier<bool> {
+  bool build();
+  @$mustCallSuper
+  @override
+  void runBuild() {
+    final ref = this.ref as $Ref<bool, bool>;
+    final element =
+        ref.element
+            as $ClassProviderElement<
+              AnyNotifier<bool, bool>,
+              bool,
+              Object?,
+              Object?
+            >;
+    element.handleCreate(ref, build);
+  }
+}
 
 @ProviderFor(apiBaseUrl)
 final apiBaseUrlProvider = ApiBaseUrlProvider._();
