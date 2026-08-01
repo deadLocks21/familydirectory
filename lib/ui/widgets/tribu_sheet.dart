@@ -8,10 +8,12 @@ import 'package:flutter/material.dart';
 /// glissement vers le bas est **capté par la zone défilante** au lieu de
 /// remonter à la feuille. Ne restait que la poignée, collée à la barre d'état.
 ///
-/// D'où trois garanties portées ici une fois pour toutes :
+/// D'où quatre garanties portées ici une fois pour toutes :
 ///  - un **en-tête fixe** avec une croix, toujours atteignable ;
 ///  - une **hauteur plafonnée**, qui laisse un scrim tapable ;
-///  - le contenu défile **sous** l'en-tête, jamais par-dessus.
+///  - le contenu défile **sous** l'en-tête, jamais par-dessus ;
+///  - le dernier élément — le bouton de validation — passe **au-dessus** de la
+///    barre système du bas.
 class TribuSheet extends StatelessWidget {
   final String title;
 
@@ -69,6 +71,13 @@ class TribuSheet extends StatelessWidget {
         MediaQuery.sizeOf(context).height -
         MediaQuery.viewInsetsOf(context).bottom;
 
+    // La feuille est ancrée au bas de l'écran, sous la barre système (Android
+    // dessine en *edge-to-edge*) : sans cette marge, les trois boutons de
+    // navigation recouvrent le dernier élément, c'est-à-dire « Enregistrer ».
+    // `padding` — et non `viewPadding` — car il retombe à zéro quand le clavier
+    // est ouvert : la marge ne s'ajoute donc jamais à celle du clavier.
+    final systemBottom = MediaQuery.paddingOf(context).bottom;
+
     return ConstrainedBox(
       constraints: BoxConstraints(maxHeight: available * maxHeightFactor),
       child: Column(
@@ -111,7 +120,7 @@ class TribuSheet extends StatelessWidget {
           ),
           Flexible(
             child: SingleChildScrollView(
-              padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
+              padding: EdgeInsets.fromLTRB(20, 0, 20, 20 + systemBottom),
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.start,

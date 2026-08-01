@@ -107,8 +107,12 @@ class _HouseholdEditSheetState extends ConsumerState<_HouseholdEditSheet> {
   @override
   Widget build(BuildContext context) {
     final colors = context.appColors;
+    // Cf. TribuSheet : sans cette marge, la barre système du bas recouvre
+    // « Enregistrer ». `padding` retombe à zéro clavier ouvert, donc pas de
+    // double marge avec le `viewInsets` appliqué à l'ouverture de la feuille.
+    final systemBottom = MediaQuery.paddingOf(context).bottom;
     return SingleChildScrollView(
-      padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
+      padding: EdgeInsets.fromLTRB(20, 0, 20, 20 + systemBottom),
       child: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,

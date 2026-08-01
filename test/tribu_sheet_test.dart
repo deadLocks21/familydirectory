@@ -58,6 +58,25 @@ void main() {
     expect(sheet, lessThan(screen));
   });
 
+  testWidgets('le dernier élément passe au-dessus de la barre système du bas', (tester) async {
+    // Android en trois boutons : ~48 dp d'inset en bas. La feuille est ancrée
+    // au bas de l'écran et dessine dessous — sans marge, la barre recouvrait
+    // le bouton de validation.
+    const navBar = 48.0;
+    tester.view.padding = FakeViewPadding(
+      bottom: navBar * tester.view.devicePixelRatio,
+    );
+    addTearDown(tester.view.reset);
+
+    await pumpSheet(tester, rows: 2);
+
+    final screen = tester.getSize(find.byType(MaterialApp)).height;
+    expect(
+      tester.getBottomLeft(find.text('Lien 1')).dy,
+      lessThanOrEqualTo(screen - navBar),
+    );
+  });
+
   testWidgets('l’en-tête reste visible quand on défile dans le contenu', (tester) async {
     await pumpSheet(tester, rows: 60);
 
