@@ -1,8 +1,10 @@
 import 'package:familydirectory/core/application/dtos/person.dto.dart';
+import 'package:familydirectory/core/domain/model/enums.dart';
 import 'package:familydirectory/core/domain/model/person.dart';
 import 'package:familydirectory/infrastructure/api/providers/data.providers.dart';
 import 'package:familydirectory/infrastructure/auth/providers/auth.providers.dart';
 import 'package:familydirectory/infrastructure/connectivity/providers/connectivity.providers.dart';
+import 'package:familydirectory/ui/pages/household_detail/add_resident_sheet.dart';
 import 'package:familydirectory/ui/pages/household_edit/household_edit_sheet.dart';
 import 'package:familydirectory/ui/pages/person_edit/person_edit_sheet.dart';
 import 'package:familydirectory/ui/theme/app_colors.dart';
@@ -32,6 +34,12 @@ class HouseholdDetailPage extends ConsumerWidget {
         ? null
         : service.householdById(viewData, householdId);
     final canEditHousehold = editableHousehold?.residents.any((r) => r.canEdit) ?? false;
+
+    // Rattacher quelqu'un à un foyer qui n'est pas le sien, c'est déplacer une
+    // fiche dont on n'est pas l'habitant : un geste d'administration, pas de vie
+    // courante (BRIEF §10.3). Le serveur borne ensuite au voisinage.
+    final role = ref.watch(viewerPersonProvider)?.role;
+    final isAdmin = role == Role.admin || role == Role.superAdmin;
 
     return Scaffold(
       appBar: AppBar(
@@ -101,6 +109,21 @@ class HouseholdDetailPage extends ConsumerWidget {
                   person: p,
                   domain: view.persons.where((x) => x.id == p.id).firstOrNull,
                   online: canAct,
+                ),
+              if (isAdmin)
+                Padding(
+                  padding: const EdgeInsets.only(top: 4),
+                  child: OutlinedButton.icon(
+                    onPressed: canAct
+                        ? () => showAddResidentSheet(context, ref, household: household)
+                        : null,
+                    icon: const Icon(Icons.person_add_alt),
+                    label: const Text('Ajouter un habitant'),
+                    style: OutlinedButton.styleFrom(
+                      minimumSize: const Size.fromHeight(48),
+                      side: BorderSide(color: colors.outline),
+                    ),
+                  ),
                 ),
             ],
           );

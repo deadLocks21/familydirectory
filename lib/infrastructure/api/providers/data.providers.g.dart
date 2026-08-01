@@ -373,7 +373,7 @@ final class HouseholdServiceProvider
   }
 }
 
-String _$householdServiceHash() => r'd2d55348ab49568b715c36b3a4c3530b1570f4f4';
+String _$householdServiceHash() => r'505c4ac805aa89598451c89d3940c03c9493a851';
 
 /// Les gestes de la vie courante (naissance, déménagement, union, décès).
 

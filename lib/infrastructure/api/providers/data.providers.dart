@@ -92,6 +92,7 @@ PersonEditService personEditService(Ref ref) => PersonEditService(
 @riverpod
 HouseholdService householdService(Ref ref) => HouseholdService(
   ref.watch(householdsRepositoryProvider),
+  ref.watch(personsRepositoryProvider),
   ref.watch(connectivityServiceProvider),
 );
 
