@@ -56,20 +56,22 @@ MapboxGeocodingService mapboxGeocoding(Ref ref) =>
 String appVersion(Ref ref) =>
     const String.fromEnvironment('APP_VERSION', defaultValue: '1.0.0');
 
-/// Observation d'un **pair** super admin (BRIEF §10.4) — outil de mise au point.
+/// Observation **sans borne** — n'importe qui, dans n'importe quelle famille
+/// (BRIEF §10.4). Outil de mise au point, et le seul endroit de l'app où
+/// l'étanchéité entre familles (§10.5) cède.
 ///
 /// Deux verrous qui doivent tomber ensemble, et qu'on ne peut pas confondre :
-/// - **ici, à la compilation** — `--dart-define=IMPERSONATE_SUPER_ADMINS=true`,
-///   et uniquement en debug : un binaire de release compilé par mégarde avec le
+/// - **ici, à la compilation** — `--dart-define=IMPERSONATE_ANYONE=true`, et
+///   uniquement en debug : un binaire de release compilé par mégarde avec le
 ///   define n'ouvre rien, donc rien ne part vers les stores par accident ;
-/// - **côté serveur** — la colonne `can_impersonate_super_admin` de la fiche,
-///   qui ne s'accorde qu'en ligne de commande (`bun run person:set-impersonation`).
+/// - **côté serveur** — la colonne `can_impersonate_anyone` de la fiche, qui ne
+///   s'accorde qu'en ligne de commande (`bun run person:set-impersonation`).
 ///
 /// Ce provider ne fait tomber que le premier. Un build de debug ne se donne
 /// donc aucun droit : sans le second, l'API répond 403 comme pour tout le monde.
 @Riverpod(keepAlive: true)
-bool superAdminImpersonationEnabled(Ref ref) =>
-    kDebugMode && const bool.fromEnvironment('IMPERSONATE_SUPER_ADMINS');
+bool unboundedImpersonationEnabled(Ref ref) =>
+    kDebugMode && const bool.fromEnvironment('IMPERSONATE_ANYONE');
 
 /// Mode du super admin (normal ↔ super), piloté depuis Réglages (BRIEF §8.4).
 @Riverpod(keepAlive: true)

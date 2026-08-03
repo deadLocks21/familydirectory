@@ -522,70 +522,76 @@ final class AdminPersonsProvider
 
 String _$adminPersonsHash() => r'6d5582804ccbf2c9ff9157540df23137d99e68d1';
 
-/// Les **pairs** super admins observables (BRIEF §10.4), soi excepté.
+/// Les cibles d'observation, groupées par famille (BRIEF §10.4).
 ///
-/// Toujours chargés en mode `super`, quel que soit le mode courant : un pair
-/// peut très bien se trouver hors du voisinage, et le mode « normal » ne fait
-/// que prévisualiser une vue bornée — il ne doit pas amputer la liste.
+/// Ne passe **pas** par `adminPersons` : celle-là est bornée à sa propre famille
+/// par construction, et c'est un invariant qu'on ne veut pas rendre
+/// conditionnel. Ici, traverser la frontière est tout le sujet — d'où une route
+/// à part, qui n'existe que pour le geste de mise au point des réglages.
 ///
-/// Ne sert qu'au geste de mise au point des réglages, qui n'apparaît que si le
-/// build le permet et si le serveur en a donné le droit.
+/// `autoDispose` (le défaut) : la liste meurt avec la feuille qui l'affiche, et
+/// rien de ce qui vient d'une autre tribu ne traîne en mémoire ensuite.
 
-@ProviderFor(superAdminPeers)
-final superAdminPeersProvider = SuperAdminPeersProvider._();
+@ProviderFor(impersonationCandidates)
+final impersonationCandidatesProvider = ImpersonationCandidatesProvider._();
 
-/// Les **pairs** super admins observables (BRIEF §10.4), soi excepté.
+/// Les cibles d'observation, groupées par famille (BRIEF §10.4).
 ///
-/// Toujours chargés en mode `super`, quel que soit le mode courant : un pair
-/// peut très bien se trouver hors du voisinage, et le mode « normal » ne fait
-/// que prévisualiser une vue bornée — il ne doit pas amputer la liste.
+/// Ne passe **pas** par `adminPersons` : celle-là est bornée à sa propre famille
+/// par construction, et c'est un invariant qu'on ne veut pas rendre
+/// conditionnel. Ici, traverser la frontière est tout le sujet — d'où une route
+/// à part, qui n'existe que pour le geste de mise au point des réglages.
 ///
-/// Ne sert qu'au geste de mise au point des réglages, qui n'apparaît que si le
-/// build le permet et si le serveur en a donné le droit.
+/// `autoDispose` (le défaut) : la liste meurt avec la feuille qui l'affiche, et
+/// rien de ce qui vient d'une autre tribu ne traîne en mémoire ensuite.
 
-final class SuperAdminPeersProvider
+final class ImpersonationCandidatesProvider
     extends
         $FunctionalProvider<
-          AsyncValue<List<SelfPerson>>,
-          List<SelfPerson>,
-          FutureOr<List<SelfPerson>>
+          AsyncValue<List<CandidateFamily>>,
+          List<CandidateFamily>,
+          FutureOr<List<CandidateFamily>>
         >
-    with $FutureModifier<List<SelfPerson>>, $FutureProvider<List<SelfPerson>> {
-  /// Les **pairs** super admins observables (BRIEF §10.4), soi excepté.
+    with
+        $FutureModifier<List<CandidateFamily>>,
+        $FutureProvider<List<CandidateFamily>> {
+  /// Les cibles d'observation, groupées par famille (BRIEF §10.4).
   ///
-  /// Toujours chargés en mode `super`, quel que soit le mode courant : un pair
-  /// peut très bien se trouver hors du voisinage, et le mode « normal » ne fait
-  /// que prévisualiser une vue bornée — il ne doit pas amputer la liste.
+  /// Ne passe **pas** par `adminPersons` : celle-là est bornée à sa propre famille
+  /// par construction, et c'est un invariant qu'on ne veut pas rendre
+  /// conditionnel. Ici, traverser la frontière est tout le sujet — d'où une route
+  /// à part, qui n'existe que pour le geste de mise au point des réglages.
   ///
-  /// Ne sert qu'au geste de mise au point des réglages, qui n'apparaît que si le
-  /// build le permet et si le serveur en a donné le droit.
-  SuperAdminPeersProvider._()
+  /// `autoDispose` (le défaut) : la liste meurt avec la feuille qui l'affiche, et
+  /// rien de ce qui vient d'une autre tribu ne traîne en mémoire ensuite.
+  ImpersonationCandidatesProvider._()
     : super(
         from: null,
         argument: null,
         retry: null,
-        name: r'superAdminPeersProvider',
+        name: r'impersonationCandidatesProvider',
         isAutoDispose: true,
         dependencies: null,
         $allTransitiveDependencies: null,
       );
 
   @override
-  String debugGetCreateSourceHash() => _$superAdminPeersHash();
+  String debugGetCreateSourceHash() => _$impersonationCandidatesHash();
 
   @$internal
   @override
-  $FutureProviderElement<List<SelfPerson>> $createElement(
+  $FutureProviderElement<List<CandidateFamily>> $createElement(
     $ProviderPointer pointer,
   ) => $FutureProviderElement(pointer);
 
   @override
-  FutureOr<List<SelfPerson>> create(Ref ref) {
-    return superAdminPeers(ref);
+  FutureOr<List<CandidateFamily>> create(Ref ref) {
+    return impersonationCandidates(ref);
   }
 }
 
-String _$superAdminPeersHash() => r'cc793cd244061f2f864703ae9e729cd1fbdbee63';
+String _$impersonationCandidatesHash() =>
+    r'e89bdfe234293b40e39943960c91c845d6ae223c';
 
 @ProviderFor(calendarService)
 final calendarServiceProvider = CalendarServiceProvider._();

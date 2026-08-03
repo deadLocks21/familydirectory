@@ -42,8 +42,8 @@ class _AdminPersonSheet extends ConsumerWidget {
     // au point ET droit posé sur la fiche (BRIEF §10.4). Hors de ce cas, ne pas
     // le proposer : ce serait promettre un 403.
     final canObservePeer =
-        ref.watch(superAdminImpersonationEnabledProvider) &&
-        (me?.canImpersonateSuperAdmin ?? false);
+        ref.watch(unboundedImpersonationEnabledProvider) &&
+        (me?.canImpersonateAnyone ?? false);
     final canObserve =
         isSuperAdmin && !isMe && (person.role != Role.superAdmin || canObservePeer);
     final view = ref.watch(egocentricViewProvider).value;
@@ -113,7 +113,7 @@ class _AdminPersonSheet extends ConsumerWidget {
               final messenger = ScaffoldMessenger.of(context);
               final navigator = Navigator.of(context);
               final router = GoRouter.of(context);
-              final error = await startImpersonation(ref, person);
+              final error = await startImpersonation(ref, person.id);
               if (error != null) {
                 messenger.showSnackBar(SnackBar(content: Text(error)));
                 return;

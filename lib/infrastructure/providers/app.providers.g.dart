@@ -376,61 +376,67 @@ final class AppVersionProvider
 
 String _$appVersionHash() => r'801ad672c87efb44b267a3e95beeea4415f1fd96';
 
-/// Observation d'un **pair** super admin (BRIEF §10.4) — outil de mise au point.
+/// Observation **sans borne** — n'importe qui, dans n'importe quelle famille
+/// (BRIEF §10.4). Outil de mise au point, et le seul endroit de l'app où
+/// l'étanchéité entre familles (§10.5) cède.
 ///
 /// Deux verrous qui doivent tomber ensemble, et qu'on ne peut pas confondre :
-/// - **ici, à la compilation** — `--dart-define=IMPERSONATE_SUPER_ADMINS=true`,
-///   et uniquement en debug : un binaire de release compilé par mégarde avec le
+/// - **ici, à la compilation** — `--dart-define=IMPERSONATE_ANYONE=true`, et
+///   uniquement en debug : un binaire de release compilé par mégarde avec le
 ///   define n'ouvre rien, donc rien ne part vers les stores par accident ;
-/// - **côté serveur** — la colonne `can_impersonate_super_admin` de la fiche,
-///   qui ne s'accorde qu'en ligne de commande (`bun run person:set-impersonation`).
+/// - **côté serveur** — la colonne `can_impersonate_anyone` de la fiche, qui ne
+///   s'accorde qu'en ligne de commande (`bun run person:set-impersonation`).
 ///
 /// Ce provider ne fait tomber que le premier. Un build de debug ne se donne
 /// donc aucun droit : sans le second, l'API répond 403 comme pour tout le monde.
 
-@ProviderFor(superAdminImpersonationEnabled)
-final superAdminImpersonationEnabledProvider =
-    SuperAdminImpersonationEnabledProvider._();
+@ProviderFor(unboundedImpersonationEnabled)
+final unboundedImpersonationEnabledProvider =
+    UnboundedImpersonationEnabledProvider._();
 
-/// Observation d'un **pair** super admin (BRIEF §10.4) — outil de mise au point.
+/// Observation **sans borne** — n'importe qui, dans n'importe quelle famille
+/// (BRIEF §10.4). Outil de mise au point, et le seul endroit de l'app où
+/// l'étanchéité entre familles (§10.5) cède.
 ///
 /// Deux verrous qui doivent tomber ensemble, et qu'on ne peut pas confondre :
-/// - **ici, à la compilation** — `--dart-define=IMPERSONATE_SUPER_ADMINS=true`,
-///   et uniquement en debug : un binaire de release compilé par mégarde avec le
+/// - **ici, à la compilation** — `--dart-define=IMPERSONATE_ANYONE=true`, et
+///   uniquement en debug : un binaire de release compilé par mégarde avec le
 ///   define n'ouvre rien, donc rien ne part vers les stores par accident ;
-/// - **côté serveur** — la colonne `can_impersonate_super_admin` de la fiche,
-///   qui ne s'accorde qu'en ligne de commande (`bun run person:set-impersonation`).
+/// - **côté serveur** — la colonne `can_impersonate_anyone` de la fiche, qui ne
+///   s'accorde qu'en ligne de commande (`bun run person:set-impersonation`).
 ///
 /// Ce provider ne fait tomber que le premier. Un build de debug ne se donne
 /// donc aucun droit : sans le second, l'API répond 403 comme pour tout le monde.
 
-final class SuperAdminImpersonationEnabledProvider
+final class UnboundedImpersonationEnabledProvider
     extends $FunctionalProvider<bool, bool, bool>
     with $Provider<bool> {
-  /// Observation d'un **pair** super admin (BRIEF §10.4) — outil de mise au point.
+  /// Observation **sans borne** — n'importe qui, dans n'importe quelle famille
+  /// (BRIEF §10.4). Outil de mise au point, et le seul endroit de l'app où
+  /// l'étanchéité entre familles (§10.5) cède.
   ///
   /// Deux verrous qui doivent tomber ensemble, et qu'on ne peut pas confondre :
-  /// - **ici, à la compilation** — `--dart-define=IMPERSONATE_SUPER_ADMINS=true`,
-  ///   et uniquement en debug : un binaire de release compilé par mégarde avec le
+  /// - **ici, à la compilation** — `--dart-define=IMPERSONATE_ANYONE=true`, et
+  ///   uniquement en debug : un binaire de release compilé par mégarde avec le
   ///   define n'ouvre rien, donc rien ne part vers les stores par accident ;
-  /// - **côté serveur** — la colonne `can_impersonate_super_admin` de la fiche,
-  ///   qui ne s'accorde qu'en ligne de commande (`bun run person:set-impersonation`).
+  /// - **côté serveur** — la colonne `can_impersonate_anyone` de la fiche, qui ne
+  ///   s'accorde qu'en ligne de commande (`bun run person:set-impersonation`).
   ///
   /// Ce provider ne fait tomber que le premier. Un build de debug ne se donne
   /// donc aucun droit : sans le second, l'API répond 403 comme pour tout le monde.
-  SuperAdminImpersonationEnabledProvider._()
+  UnboundedImpersonationEnabledProvider._()
     : super(
         from: null,
         argument: null,
         retry: null,
-        name: r'superAdminImpersonationEnabledProvider',
+        name: r'unboundedImpersonationEnabledProvider',
         isAutoDispose: false,
         dependencies: null,
         $allTransitiveDependencies: null,
       );
 
   @override
-  String debugGetCreateSourceHash() => _$superAdminImpersonationEnabledHash();
+  String debugGetCreateSourceHash() => _$unboundedImpersonationEnabledHash();
 
   @$internal
   @override
@@ -439,7 +445,7 @@ final class SuperAdminImpersonationEnabledProvider
 
   @override
   bool create(Ref ref) {
-    return superAdminImpersonationEnabled(ref);
+    return unboundedImpersonationEnabled(ref);
   }
 
   /// {@macro riverpod.override_with_value}
@@ -451,8 +457,8 @@ final class SuperAdminImpersonationEnabledProvider
   }
 }
 
-String _$superAdminImpersonationEnabledHash() =>
-    r'b84502cdb6a2bc8cb03c08d98554a99f64f0bf11';
+String _$unboundedImpersonationEnabledHash() =>
+    r'21ee499718133dcdd727bc23fa35a74f4b1188dc';
 
 /// Mode du super admin (normal ↔ super), piloté depuis Réglages (BRIEF §8.4).
 

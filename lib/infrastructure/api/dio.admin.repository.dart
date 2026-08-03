@@ -91,4 +91,15 @@ class DioAdminRepository implements AdminRepository {
       throw mapApiError(e);
     }
   }
+
+  @override
+  Future<List<CandidateFamily>> fetchImpersonationCandidates() async {
+    try {
+      final res = await _dio.get<Map<String, dynamic>>('/admin/impersonation/candidates');
+      final rows = (res.data!['families'] as List<dynamic>?) ?? const [];
+      return rows.map((e) => CandidateFamily.fromJson(e as Map<String, dynamic>)).toList();
+    } on DioException catch (e) {
+      throw mapApiError(e);
+    }
+  }
 }

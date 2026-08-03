@@ -6,6 +6,7 @@ import 'package:familydirectory/core/application/services/life_event.service.dar
 import 'package:familydirectory/core/application/services/person_edit.service.dart';
 import 'package:familydirectory/core/domain/model/egocentric_view.dart';
 import 'package:familydirectory/core/domain/model/enums.dart';
+import 'package:familydirectory/core/domain/model/impersonation.dart';
 import 'package:familydirectory/core/domain/model/self_person.dart';
 import 'package:familydirectory/core/domain/services/admin.repository.dart';
 import 'package:familydirectory/core/domain/services/calendar.repository.dart';
@@ -124,24 +125,18 @@ Future<List<SelfPerson>> adminPersons(Ref ref) {
   return ref.watch(adminServiceProvider).loadPersons(mode: mode);
 }
 
-/// Les **pairs** super admins observables (BRIEF §10.4), soi excepté.
+/// Les cibles d'observation, groupées par famille (BRIEF §10.4).
 ///
-/// Toujours chargés en mode `super`, quel que soit le mode courant : un pair
-/// peut très bien se trouver hors du voisinage, et le mode « normal » ne fait
-/// que prévisualiser une vue bornée — il ne doit pas amputer la liste.
+/// Ne passe **pas** par `adminPersons` : celle-là est bornée à sa propre famille
+/// par construction, et c'est un invariant qu'on ne veut pas rendre
+/// conditionnel. Ici, traverser la frontière est tout le sujet — d'où une route
+/// à part, qui n'existe que pour le geste de mise au point des réglages.
 ///
-/// Ne sert qu'au geste de mise au point des réglages, qui n'apparaît que si le
-/// build le permet et si le serveur en a donné le droit.
+/// `autoDispose` (le défaut) : la liste meurt avec la feuille qui l'affiche, et
+/// rien de ce qui vient d'une autre tribu ne traîne en mémoire ensuite.
 @riverpod
-Future<List<SelfPerson>> superAdminPeers(Ref ref) async {
-  final me = ref.watch(viewerPersonProvider);
-  final persons = await ref
-      .watch(adminServiceProvider)
-      .loadPersons(mode: AdminMode.superView);
-  return persons
-      .where((p) => p.role == Role.superAdmin && p.id != me?.id)
-      .toList();
-}
+Future<List<CandidateFamily>> impersonationCandidates(Ref ref) =>
+    ref.watch(adminServiceProvider).loadImpersonationCandidates();
 
 @riverpod
 CalendarService calendarService(Ref ref) =>

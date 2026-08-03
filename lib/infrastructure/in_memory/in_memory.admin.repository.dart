@@ -45,4 +45,13 @@ class InMemoryAdminRepository implements AdminRepository {
         code: 'demo_unsupported',
         message: 'Indisponible en mode démo — il faut une vraie API.',
       );
+
+  /// Idem : la démo n'héberge qu'une famille, figée. Il n'y a pas d'autre tribu
+  /// à proposer, et prétendre le contraire tromperait sur ce que fait le geste.
+  @override
+  Future<List<CandidateFamily>> fetchImpersonationCandidates() async =>
+      throw const ApiException(
+        code: 'demo_unsupported',
+        message: 'Indisponible en mode démo — il faut une vraie API.',
+      );
 }

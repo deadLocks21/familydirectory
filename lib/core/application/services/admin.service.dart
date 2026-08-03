@@ -71,6 +71,13 @@ class AdminService {
     return _admin.impersonate(personId: personId);
   }
 
+  /// Les cibles observables, groupées par famille. Jamais de cache : cette liste
+  /// traverse la frontière entre familles, elle n'a rien à faire sur l'appareil.
+  Future<List<CandidateFamily>> loadImpersonationCandidates() {
+    _requireOnline();
+    return _admin.fetchImpersonationCandidates();
+  }
+
   Future<SelfPerson> createPerson(NewPerson draft, {required AdminMode mode}) {
     _requireOnline();
     return _persons.createPerson(draft, mode: mode);

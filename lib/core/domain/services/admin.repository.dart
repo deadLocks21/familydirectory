@@ -37,4 +37,11 @@ abstract interface class AdminRepository {
   /// Ouvre une **observation** en lecture seule de la vue d'une autre personne
   /// (BRIEF §10.4). Réservé au super admin ; jamais sur soi-même ni sur un pair.
   Future<ImpersonationGrant> impersonate({required String personId});
+
+  /// Les cibles observables, groupées par famille (BRIEF §10.4).
+  ///
+  /// Route à part de `fetchPersons`, qui est bornée au tenant par construction :
+  /// c'est ici, et ici seulement, que l'app voit au-delà de sa propre famille.
+  /// Réservé au super admin portant le droit sans borne — sinon **403**.
+  Future<List<CandidateFamily>> fetchImpersonationCandidates();
 }

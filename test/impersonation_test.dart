@@ -35,14 +35,14 @@ class _SpyAdapter implements HttpClientAdapter {
 
 /// Session démo authentifiée (le super admin « Tim »).
 ///
-/// `peerObservationBuild` simule le `--dart-define` qui ouvre l'observation d'un
-/// pair : le provider le lit à la compilation, un test ne peut que le surcharger.
-Future<ProviderContainer> _authenticated({bool peerObservationBuild = false}) async {
+/// `unboundedBuild` simule le `--dart-define` qui ouvre l'observation sans
+/// borne : le provider le lit à la compilation, un test ne peut que le surcharger.
+Future<ProviderContainer> _authenticated({bool unboundedBuild = false}) async {
   final container = ProviderContainer(
     overrides: [
       connectivityServiceProvider.overrideWithValue(const AlwaysOnlineConnectivityService()),
-      if (peerObservationBuild)
-        superAdminImpersonationEnabledProvider.overrideWithValue(true),
+      if (unboundedBuild)
+        unboundedImpersonationEnabledProvider.overrideWithValue(true),
     ],
   );
   addTearDown(container.dispose);
@@ -232,44 +232,45 @@ void main() {
     });
   });
 
-  // Observer un **pair** super admin (BRIEF §10.4) : deux verrous indépendants,
-  // et il faut les deux. Ces tests couvrent le côté app — le build ; le refus
-  // par défaut du serveur est couvert par `api/tests/impersonation.test.ts`.
-  group('observer un pair super admin', () {
+  // Observation sans borne — n'importe qui, dans n'importe quelle famille
+  // (BRIEF §10.4) : deux verrous indépendants, et il faut les deux. Ces tests
+  // couvrent le côté app, c'est-à-dire le build ; le refus par défaut du
+  // serveur est couvert par `api/tests/impersonation.test.ts`.
+  group('observation sans borne', () {
     /// Pose le droit sur la fiche du super admin connecté. Le jumeau démo n'a
     /// pas de geste pour ça (côté serveur, c'est de la ligne de commande) : on
     /// réécrit donc `me`, ce que `reset()` défait avant chaque test.
-    void grantPeerRight() {
+    void grantUnboundedRight() {
       final backend = InMemoryBackend.instance;
       backend.me = SelfPerson.fromJson({
         ...backend.me.toJson(),
-        'can_impersonate_super_admin': true,
+        'can_impersonate_anyone': true,
       });
     }
 
     testWidgets('absente d’un build ordinaire, même avec le droit', (tester) async {
-      grantPeerRight();
+      grantUnboundedRight();
       final container = await _authenticated();
       await _pump(tester, container, const SettingsPage());
 
       // On est bien le super admin — c'est le build, et lui seul, qui manque.
       expect(find.text('Mode super admin'), findsOneWidget);
-      expect(find.text('Observer un autre super admin'), findsNothing);
+      expect(find.text('Observer quelqu’un'), findsNothing);
     });
 
     testWidgets('le build seul ne suffit pas : sans le droit, rien', (tester) async {
-      final container = await _authenticated(peerObservationBuild: true);
+      final container = await _authenticated(unboundedBuild: true);
       await _pump(tester, container, const SettingsPage());
 
-      expect(find.text('Observer un autre super admin'), findsNothing);
+      expect(find.text('Observer quelqu’un'), findsNothing);
     });
 
     testWidgets('build + droit : la section paraît, et s’efface en observation', (tester) async {
-      grantPeerRight();
-      final container = await _authenticated(peerObservationBuild: true);
+      grantUnboundedRight();
+      final container = await _authenticated(unboundedBuild: true);
       await _pump(tester, container, const SettingsPage());
 
-      expect(find.text('Observer un autre super admin'), findsOneWidget);
+      expect(find.text('Observer quelqu’un'), findsOneWidget);
 
       // Une fois dans la vue de quelqu'un d'autre, la section disparaît comme
       // tout ce qui engage le compte réel : c'est le super admin qui observe.
@@ -277,7 +278,7 @@ void main() {
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 200));
 
-      expect(find.text('Observer un autre super admin'), findsNothing);
+      expect(find.text('Observer quelqu’un'), findsNothing);
     });
   });
 }
