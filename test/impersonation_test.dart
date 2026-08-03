@@ -1,7 +1,10 @@
 import 'package:dio/dio.dart';
 import 'package:familydirectory/core/application/dtos/session_state.dart';
+import 'package:familydirectory/core/domain/model/enums.dart';
+import 'package:familydirectory/core/domain/model/impersonation.dart';
 import 'package:familydirectory/core/domain/model/self_person.dart';
 import 'package:familydirectory/core/domain/model/session.dart';
+import 'package:familydirectory/infrastructure/api/providers/data.providers.dart';
 import 'package:familydirectory/infrastructure/auth/providers/auth.providers.dart';
 import 'package:familydirectory/infrastructure/auth/providers/impersonation.providers.dart';
 import 'package:familydirectory/infrastructure/connectivity/connectivity_plus.service.dart';
@@ -37,12 +40,19 @@ class _SpyAdapter implements HttpClientAdapter {
 ///
 /// `unboundedBuild` simule le `--dart-define` qui ouvre l'observation sans
 /// borne : le provider le lit à la compilation, un test ne peut que le surcharger.
-Future<ProviderContainer> _authenticated({bool unboundedBuild = false}) async {
+Future<ProviderContainer> _authenticated({
+  bool unboundedBuild = false,
+  List<CandidateFamily>? candidates,
+}) async {
   final container = ProviderContainer(
     overrides: [
       connectivityServiceProvider.overrideWithValue(const AlwaysOnlineConnectivityService()),
       if (unboundedBuild)
         unboundedImpersonationEnabledProvider.overrideWithValue(true),
+      // Le jumeau démo refuse cette liste (il n'héberge qu'une famille figée) :
+      // pour éprouver la feuille, on la lui fournit.
+      if (candidates != null)
+        impersonationCandidatesProvider.overrideWith((ref) async => candidates),
     ],
   );
   addTearDown(container.dispose);
@@ -279,6 +289,68 @@ void main() {
       await tester.pump(const Duration(milliseconds: 200));
 
       expect(find.text('Observer quelqu’un'), findsNothing);
+    });
+
+    testWidgets('la recherche filtre par personne et par famille', (tester) async {
+      grantUnboundedRight();
+      final container = await _authenticated(
+        unboundedBuild: true,
+        candidates: const [
+          CandidateFamily(
+            id: 'f1',
+            name: 'Famille Martin',
+            persons: [
+              ImpersonationCandidate(
+                id: 'p1',
+                firstName: 'Claire',
+                lastName: 'Martin',
+                role: Role.member,
+                claimed: true,
+              ),
+            ],
+          ),
+          CandidateFamily(
+            id: 'f2',
+            name: 'Famille Durand',
+            persons: [
+              ImpersonationCandidate(
+                id: 'p2',
+                firstName: 'Nadia',
+                lastName: 'Durand',
+                role: Role.superAdmin,
+                claimed: false,
+              ),
+            ],
+          ),
+        ],
+      );
+      await _pump(tester, container, const SettingsPage());
+
+      await tester.tap(find.text('Observer quelqu’un'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 400));
+
+      expect(find.text('Claire Martin'), findsOneWidget);
+      expect(find.text('Nadia Durand'), findsOneWidget);
+
+      // Un prénom ne garde que sa fiche…
+      await tester.enterText(find.byType(TextField), 'nadia');
+      await tester.pump();
+      expect(find.text('Claire Martin'), findsNothing);
+      expect(find.text('Nadia Durand'), findsOneWidget);
+
+      // …tandis qu'un nom de tribu garde toute la famille, sans le chercher
+      // personne par personne.
+      await tester.enterText(find.byType(TextField), 'martin');
+      await tester.pump();
+      expect(find.text('Claire Martin'), findsOneWidget);
+      expect(find.text('Nadia Durand'), findsNothing);
+
+      // Sans correspondance, on le dit — une feuille vide se lirait comme un
+      // chargement qui n'a pas abouti.
+      await tester.enterText(find.byType(TextField), 'zzz');
+      await tester.pump();
+      expect(find.textContaining('Personne ne correspond'), findsOneWidget);
     });
   });
 }

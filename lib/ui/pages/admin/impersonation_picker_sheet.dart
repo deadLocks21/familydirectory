@@ -25,38 +25,107 @@ Future<void> showImpersonationPickerSheet(BuildContext context, WidgetRef ref) {
   );
 }
 
-class _CandidateList extends ConsumerWidget {
+class _CandidateList extends ConsumerStatefulWidget {
   const _CandidateList();
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<_CandidateList> createState() => _CandidateListState();
+}
+
+class _CandidateListState extends ConsumerState<_CandidateList> {
+  final _search = TextEditingController();
+  String _query = '';
+
+  @override
+  void dispose() {
+    _search.dispose();
+    super.dispose();
+  }
+
+  /// Filtre sur le nom de la personne **et** sur celui de la famille : sur une
+  /// instance multi-familles, « je cherche quelqu'un chez les Durand » est une
+  /// entrée aussi naturelle qu'un prénom.
+  List<CandidateFamily> _filter(List<CandidateFamily> families) {
+    if (_query.isEmpty) return families;
+    return families
+        .map((f) {
+          if (f.name.toLowerCase().contains(_query)) return f;
+          final persons = f.persons
+              .where((p) => p.fullName.toLowerCase().contains(_query))
+              .toList();
+          return CandidateFamily(id: f.id, name: f.name, persons: persons);
+        })
+        // Une tribu dont plus personne ne ressort n'a pas d'en-tête à afficher.
+        .where((f) => f.persons.isNotEmpty)
+        .toList();
+  }
+
+  @override
+  Widget build(BuildContext context) {
     final colors = context.appColors;
     final candidates = ref.watch(impersonationCandidatesProvider);
 
-    return candidates.when(
-      loading: () => const Padding(
-        padding: EdgeInsets.symmetric(vertical: 32),
-        child: Center(child: CircularProgressIndicator()),
-      ),
-      error: (error, _) => Padding(
-        padding: const EdgeInsets.symmetric(vertical: 16),
-        child: Text('$error', style: TextStyle(color: colors.terracotta)),
-      ),
-      data: (families) => families.isEmpty
-          ? Padding(
-              padding: const EdgeInsets.symmetric(vertical: 16),
-              child: Text(
-                'Personne d’autre sur cette instance.',
-                style: TextStyle(color: colors.textMuted),
-              ),
-            )
-          : Column(
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        TextField(
+          controller: _search,
+          decoration: InputDecoration(
+            prefixIcon: const Icon(Icons.search),
+            hintText: 'Rechercher un nom, une famille…',
+            border: const OutlineInputBorder(),
+            suffixIcon: _query.isEmpty
+                ? null
+                : IconButton(
+                    icon: const Icon(Icons.clear),
+                    onPressed: () {
+                      _search.clear();
+                      setState(() => _query = '');
+                    },
+                  ),
+          ),
+          onChanged: (v) => setState(() => _query = v.trim().toLowerCase()),
+        ),
+        candidates.when(
+          loading: () => const Padding(
+            padding: EdgeInsets.symmetric(vertical: 32),
+            child: Center(child: CircularProgressIndicator()),
+          ),
+          error: (error, _) => Padding(
+            padding: const EdgeInsets.symmetric(vertical: 16),
+            child: Text('$error', style: TextStyle(color: colors.terracotta)),
+          ),
+          data: (families) {
+            if (families.isEmpty) {
+              return Padding(
+                padding: const EdgeInsets.symmetric(vertical: 16),
+                child: Text(
+                  'Personne d’autre sur cette instance.',
+                  style: TextStyle(color: colors.textMuted),
+                ),
+              );
+            }
+            final shown = _filter(families);
+            if (shown.isEmpty) {
+              return Padding(
+                padding: const EdgeInsets.symmetric(vertical: 16),
+                child: Text(
+                  'Personne ne correspond à « $_query ».',
+                  style: TextStyle(color: colors.textMuted),
+                ),
+              );
+            }
+            return Column(
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                for (final family in families) ..._familySection(context, family),
+                for (final family in shown) ..._familySection(context, family),
               ],
-            ),
+            );
+          },
+        ),
+      ],
     );
   }
 
