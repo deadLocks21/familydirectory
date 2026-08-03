@@ -1,6 +1,7 @@
 import 'package:familydirectory/core/application/dtos/session_state.dart';
 import 'package:familydirectory/infrastructure/auth/providers/auth.providers.dart';
 import 'package:familydirectory/ui/theme/app_colors.dart';
+import 'package:familydirectory/ui/widgets/resend_code_button.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -37,11 +38,28 @@ class _OtpPageState extends ConsumerState<OtpPage> {
     });
   }
 
+  /// Redemande un code. Le champ est vidé : le code qu'on y avait tapé vient
+  /// d'être invalidé par le nouvel envoi, autant ne pas laisser croire l'inverse.
+  Future<void> _resend() async {
+    setState(() {
+      _loading = true;
+      _error = null;
+    });
+    final error = await ref.read(sessionControllerProvider.notifier).resendOtp();
+    if (!mounted) return;
+    setState(() {
+      _loading = false;
+      _error = error;
+      if (error == null) _controller.clear();
+    });
+  }
+
   @override
   Widget build(BuildContext context) {
     final colors = context.appColors;
     final state = ref.watch(sessionControllerProvider);
-    final phone = state is OtpRequested ? state.phone.e164 : '';
+    final requested = state is OtpRequested ? state : null;
+    final phone = requested?.phone.e164 ?? '';
     return Scaffold(
       body: SafeArea(
         child: Stack(
@@ -108,6 +126,12 @@ class _OtpPageState extends ConsumerState<OtpPage> {
                                 )
                               : const Text('Se connecter'),
                         ),
+                      ),
+                      const SizedBox(height: 4),
+                      ResendCodeButton(
+                        availableAt: requested?.resendAvailableAt,
+                        enabled: !_loading,
+                        onResend: _resend,
                       ),
                     ],
                   ),

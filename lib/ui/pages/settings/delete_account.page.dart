@@ -1,6 +1,7 @@
 import 'package:familydirectory/core/application/dtos/session_state.dart';
 import 'package:familydirectory/infrastructure/auth/providers/auth.providers.dart';
 import 'package:familydirectory/ui/theme/app_colors.dart';
+import 'package:familydirectory/ui/widgets/resend_code_button.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -20,6 +21,7 @@ class _DeleteAccountPageState extends ConsumerState<DeleteAccountPage> {
   bool _codeSent = false;
   bool _loading = false;
   String? _error;
+  DateTime? _resendAvailableAt;
 
   @override
   void dispose() {
@@ -32,14 +34,21 @@ class _DeleteAccountPageState extends ConsumerState<DeleteAccountPage> {
       _loading = true;
       _error = null;
     });
-    final error = await ref
+    final outcome = await ref
         .read(sessionControllerProvider.notifier)
         .requestAccountDeletionOtp();
     if (!mounted) return;
     setState(() {
       _loading = false;
-      _error = error;
-      if (error == null) _codeSent = true;
+      _error = outcome.error;
+      // Même refusée pour cause de délai, la demande date le prochain renvoi.
+      if (outcome.resendAvailableAt != null) {
+        _resendAvailableAt = outcome.resendAvailableAt;
+      }
+      if (outcome.ok) {
+        _codeSent = true;
+        _codeController.clear(); // le code précédent vient d'être invalidé
+      }
     });
   }
 
@@ -131,9 +140,11 @@ class _DeleteAccountPageState extends ConsumerState<DeleteAccountPage> {
                           : const Text('Supprimer définitivement mon compte'),
                     ),
                     const SizedBox(height: 8),
-                    TextButton(
-                      onPressed: _loading ? null : _requestCode,
-                      child: const Text('Renvoyer un code'),
+                    ResendCodeButton(
+                      availableAt: _resendAvailableAt,
+                      enabled: !_loading,
+                      label: 'Renvoyer un code',
+                      onResend: _requestCode,
                     ),
                   ],
 

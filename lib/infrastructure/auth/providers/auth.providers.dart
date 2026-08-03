@@ -1,7 +1,9 @@
 import 'package:dio/dio.dart';
+import 'package:familydirectory/core/application/dtos/otp_request_outcome.dart';
 import 'package:familydirectory/core/application/dtos/session_state.dart';
 import 'package:familydirectory/core/application/services/auth.service.dart';
 import 'package:familydirectory/core/domain/exceptions/auth.exception.dart';
+import 'package:familydirectory/core/domain/model/otp_challenge.dart';
 import 'package:familydirectory/core/domain/model/otp_code.dart';
 import 'package:familydirectory/core/domain/model/phone_number.dart';
 import 'package:familydirectory/core/domain/model/self_person.dart';
@@ -128,13 +130,41 @@ class SessionController extends _$SessionController {
       ref.read(demoModeProvider.notifier).enable();
     }
     try {
-      final expiresAt = await _auth.requestOtp(phone);
-      state = OtpRequested(phone: phone, expiresAt: expiresAt);
+      state = _otpRequested(phone, await _auth.requestOtp(phone));
       return null;
     } on AuthException catch (e) {
       return e.message;
     }
   }
+
+  /// Redemande un code pour le numéro en cours (BRIEF §6.1). C'est le même appel
+  /// que la première demande : le serveur consomme le code précédent, et c'est lui
+  /// qui arbitre le délai. Renvoie un message d'erreur ou null.
+  Future<String?> resendOtp() async {
+    final current = state;
+    if (current is! OtpRequested) return 'Demande d’abord un code.';
+    try {
+      state = _otpRequested(current.phone, await _auth.requestOtp(current.phone));
+      return null;
+    } on ResendTooSoonException catch (e) {
+      // Trop tôt : le serveur fait foi sur ce qu'il reste à attendre. On recale le
+      // décompte de l'écran dessus plutôt que de tenir le nôtre pour vrai.
+      state = OtpRequested(
+        phone: current.phone,
+        expiresAt: current.expiresAt,
+        resendAvailableAt: DateTime.now().add(e.retryAfter),
+      );
+      return e.message;
+    } on AuthException catch (e) {
+      return e.message;
+    }
+  }
+
+  OtpRequested _otpRequested(PhoneNumber phone, OtpChallenge challenge) => OtpRequested(
+    phone: phone,
+    expiresAt: challenge.expiresAt,
+    resendAvailableAt: challenge.resendAvailableAt(),
+  );
 
   /// Vérifie l'OTP. Renvoie un message d'erreur ou null en cas de succès.
   Future<String?> verifyOtp(String rawCode) async {
@@ -211,16 +241,23 @@ class SessionController extends _$SessionController {
     }
   }
 
-  /// Demande un code de suppression de compte, au numéro de la personne connectée.
-  /// Renvoie un message d'erreur, ou null en cas de succès.
-  Future<String?> requestAccountDeletionOtp() async {
+  /// Demande (ou redemande) un code de suppression de compte, au numéro de la
+  /// personne connectée. Renvoie l'erreur éventuelle et l'échéance du renvoi.
+  Future<OtpRequestOutcome> requestAccountDeletionOtp() async {
     final phone = _currentSelfPhone();
-    if (phone == null) return 'Aucun numéro associé à ton compte.';
+    if (phone == null) {
+      return const OtpRequestOutcome(error: 'Aucun numéro associé à ton compte.');
+    }
     try {
-      await _auth.requestAccountDeletionOtp(phone);
-      return null;
+      final challenge = await _auth.requestAccountDeletionOtp(phone);
+      return OtpRequestOutcome(resendAvailableAt: challenge.resendAvailableAt());
+    } on ResendTooSoonException catch (e) {
+      return OtpRequestOutcome(
+        error: e.message,
+        resendAvailableAt: DateTime.now().add(e.retryAfter),
+      );
     } on AuthException catch (e) {
-      return e.message;
+      return OtpRequestOutcome(error: e.message);
     }
   }
 

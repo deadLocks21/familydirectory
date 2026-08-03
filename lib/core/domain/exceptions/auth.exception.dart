@@ -28,6 +28,16 @@ class RateLimitedException extends AuthException {
   const RateLimitedException() : super('Trop de tentatives. Réessaie dans quelques minutes.');
 }
 
+/// Le plafond n'est pas atteint : c'est le délai de renvoi qui court encore. Le
+/// serveur fait foi sur ce qu'il en reste, d'où le `retryAfter` — l'app s'y recale
+/// plutôt que de faire confiance à son propre décompte.
+class ResendTooSoonException extends AuthException {
+  ResendTooSoonException(this.retryAfter)
+    : super('Patiente encore ${retryAfter.inSeconds} s avant de redemander un code.');
+
+  final Duration retryAfter;
+}
+
 class DeviceAlreadyRegisteredException extends AuthException {
   const DeviceAlreadyRegisteredException()
     : super('Cet appareil est déjà associé à un autre compte.');

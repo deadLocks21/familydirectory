@@ -285,7 +285,7 @@ Des `abstract interface class`. C'est le **contrat** que l'infrastructure implé
 ```dart
 // lib/core/domain/services/auth.repository.dart
 abstract interface class AuthRepository {
-  Future<DateTime> requestOtp(PhoneNumber phone);          // → expiresAt
+  Future<OtpChallenge> requestOtp(PhoneNumber phone);       // → expiresAt + délai de renvoi
   Future<Session> verifyOtp(PhoneNumber phone, OtpCode code, Device device);
   Future<void> logout(Device device);                       // supprime le device côté serveur
 }
@@ -464,11 +464,11 @@ class DioAuthRepository implements AuthRepository {
   const DioAuthRepository(this._dio);
 
   @override
-  Future<DateTime> requestOtp(PhoneNumber phone) async {
+  Future<OtpChallenge> requestOtp(PhoneNumber phone) async {
     try {
       final res = await _dio.post<Map<String, dynamic>>(
         '/auth/request-otp', data: {'phone_number': phone.e164});
-      return DateTime.parse(res.data!['expires_at'] as String);
+      return OtpChallenge.fromJson(res.data!);
     } on DioException catch (e) {
       if (e.response?.statusCode == 404) throw UnknownPhoneNumberException(phone);
       if (e.response?.statusCode == 429) throw const RateLimitedException();
@@ -634,7 +634,10 @@ class Anonymous extends SessionState { const Anonymous(); }
 /// OTP demandé, en attente du code (volatile, non persisté).
 class OtpRequested extends SessionState {
   final PhoneNumber phone; final DateTime expiresAt;
-  const OtpRequested({required this.phone, required this.expiresAt});
+  final DateTime resendAvailableAt;   // heure locale : à partir de quand redemander (§8.6)
+  const OtpRequested({
+    required this.phone, required this.expiresAt, required this.resendAvailableAt,
+  });
 }
 
 /// Code vérifié mais fiche non encore réclamée → écran « Tu es bien Prénom Nom ? ».
@@ -650,7 +653,7 @@ class Authenticated extends SessionState {
 }
 ```
 
-> Transitions : `Anonymous → OtpRequested` (requestOtp) · `OtpRequested → Claiming` (verifyOtp d'une fiche non réclamée) · `OtpRequested → Authenticated` (fiche déjà réclamée) · `Claiming → Authenticated` (confirmation) · `* → Anonymous` (logout).
+> Transitions : `Anonymous → OtpRequested` (requestOtp) · `OtpRequested → OtpRequested` (resendOtp, §8.6) · `OtpRequested → Claiming` (verifyOtp d'une fiche non réclamée) · `OtpRequested → Authenticated` (fiche déjà réclamée) · `Claiming → Authenticated` (confirmation) · `* → Anonymous` (logout).
 
 ### 8.2 Le `SessionController` (Riverpod, keepAlive)
 
@@ -716,6 +719,7 @@ Depuis **Réglages → « Supprimer mon compte »** (`DeleteAccountPage`), une p
 - **Port `AuthRepository`** : `requestAccountDeletionOtp(phone)` + `confirmAccountDeletion(phone, code)` → endpoints publics `POST /account/delete/{request-otp,confirm}` (impls `Dio`/`InMemory`).
 - **`AuthService.deleteAccount(...)`** confirme côté serveur puis **efface session + cache** locaux (le device est déjà supprimé côté serveur).
 - **`SessionController`** : `requestAccountDeletionOtp()` / `confirmAccountDeletion(rawCode)` utilisent le numéro de la personne connectée ; en cas de succès, l'état repasse à `Anonymous` → le routeur ramène à l'écran d'accueil.
+- Ce parcours n'ayant **pas d'état de session** à porter (on est déjà `Authenticated`), `requestAccountDeletionOtp()` renvoie un `OtpRequestOutcome` (`core/application/dtos/`) : le message d'erreur *et* l'échéance du renvoi, que l'écran garde en état local. C'est le pendant de ce que `OtpRequested` fait pour la connexion (§8.6).
 
 ### 8.5 Observation (« voir l'app comme … », BRIEF §10.4)
 
@@ -733,6 +737,14 @@ Un super admin peut regarder l'app **avec la vue d'une autre personne**, en lect
   - **Modèle à part** : `ImpersonationCandidate` / `CandidateFamily` (`core/domain/model/impersonation.dart`), plus pauvres qu'une `SelfPerson` — un nom, un rôle, l'état de réclamation. Le modèle *est* la minimisation : il n'a pas de champ où mettre un téléphone.
   - **Écrans** : `settings.page.dart` (la section « Observer quelqu'un », sous la bascule de mode) → `ui/pages/admin/impersonation_picker_sheet.dart` (choix groupé par famille) ; et le « Voir l'app comme … » de `admin_person_sheet.dart`, qui cesse d'écarter les pairs.
   - **`startImpersonation(ref, personId)`** prend un identifiant, pas une `SelfPerson` : les cibles hors famille ne sont connues que par leur nom, et c'est le serveur qui renvoie la fiche observée.
+
+### 8.6 Renvoi d'un code (BRIEF §6.1)
+
+Redemander un code, c'est **le même appel** que la première demande — `AuthRepository.requestOtp` — et le serveur arbitre : il consomme le code précédent, impose un délai de **60 s** et refuse avant (`resend_too_soon`). L'app ne fait qu'en rendre compte.
+
+- **`OtpChallenge`** (`core/domain/model/`) : ce que répond le serveur, `expiresAt` + `resendAfter`. Le délai est une **durée**, pas une date — le décompte part de la réception, donc une horloge de téléphone fausse ne peut ni l'écourter ni l'allonger. `resendAvailableAt()` la convertit en échéance **locale**, celle que porte `OtpRequested`.
+- **`SessionController.resendOtp()`** : refait la demande pour le numéro déjà en état, sans repasser par la saisie ni par la bascule du mode démo (déjà tranchée). Sur `ResendTooSoonException`, il **recale l'échéance sur le `retryAfter` du serveur** au lieu de tenir son propre décompte pour vrai.
+- **`ResendCodeButton`** (`ui/widgets/`) : porte le décompte et se désactive tant qu'il court — il *dit* l'attente plutôt que de laisser cliquer pour un 429. Partagé par l'écran OTP et la suppression de compte. Il recalcule à chaque battement depuis l'échéance (et non par décrément) : au retour de veille, où les timers ont cessé de battre, le premier battement affiche la bonne valeur.
 
 ---
 

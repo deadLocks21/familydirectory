@@ -22,7 +22,17 @@ class Anonymous extends SessionState {
 class OtpRequested extends SessionState {
   final PhoneNumber phone;
   final DateTime expiresAt;
-  const OtpRequested({required this.phone, required this.expiresAt});
+
+  /// À partir de quand on peut redemander un code (BRIEF §6.1). Heure **locale**,
+  /// calculée à la réception de la réponse : c'est la même horloge qui pose
+  /// l'échéance et qui la lit, donc le décompte reste juste.
+  final DateTime resendAvailableAt;
+
+  const OtpRequested({
+    required this.phone,
+    required this.expiresAt,
+    required this.resendAvailableAt,
+  });
 }
 
 /// Code vérifié mais fiche non encore réclamée → écran « Tu es bien Prénom Nom ? ».

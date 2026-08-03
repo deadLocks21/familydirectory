@@ -1,5 +1,6 @@
 import 'package:dio/dio.dart';
 import 'package:familydirectory/core/domain/model/device.dart';
+import 'package:familydirectory/core/domain/model/otp_challenge.dart';
 import 'package:familydirectory/core/domain/model/otp_code.dart';
 import 'package:familydirectory/core/domain/model/phone_number.dart';
 import 'package:familydirectory/core/domain/model/self_person.dart';
@@ -12,13 +13,13 @@ class DioAuthRepository implements AuthRepository {
   const DioAuthRepository(this._dio);
 
   @override
-  Future<DateTime> requestOtp(PhoneNumber phone) async {
+  Future<OtpChallenge> requestOtp(PhoneNumber phone) async {
     try {
       final res = await _dio.post<Map<String, dynamic>>(
         '/auth/request-otp',
         data: {'phone_number': phone.e164},
       );
-      return DateTime.parse(res.data!['expires_at'] as String);
+      return OtpChallenge.fromJson(res.data!);
     } on DioException catch (e) {
       throw mapAuthError(e);
     }
@@ -68,13 +69,13 @@ class DioAuthRepository implements AuthRepository {
   }
 
   @override
-  Future<DateTime> requestAccountDeletionOtp(PhoneNumber phone) async {
+  Future<OtpChallenge> requestAccountDeletionOtp(PhoneNumber phone) async {
     try {
       final res = await _dio.post<Map<String, dynamic>>(
         '/account/delete/request-otp',
         data: {'phone_number': phone.e164},
       );
-      return DateTime.parse(res.data!['expires_at'] as String);
+      return OtpChallenge.fromJson(res.data!);
     } on DioException catch (e) {
       throw mapAuthError(e);
     }

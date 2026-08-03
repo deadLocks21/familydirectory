@@ -146,7 +146,7 @@ void main() {
     await ctrl.requestOtp(InMemoryBackend.demoPhone);
     await ctrl.verifyOtp('000000');
 
-    expect(await ctrl.requestAccountDeletionOtp(), isNull);
+    expect((await ctrl.requestAccountDeletionOtp()).ok, isTrue);
     expect(await ctrl.confirmAccountDeletion('000000'), isNull);
 
     expect(container.read(sessionControllerProvider), isA<Anonymous>());

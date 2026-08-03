@@ -1,4 +1,5 @@
 import 'package:familydirectory/core/domain/model/device.dart';
+import 'package:familydirectory/core/domain/model/otp_challenge.dart';
 import 'package:familydirectory/core/domain/model/otp_code.dart';
 import 'package:familydirectory/core/domain/model/phone_number.dart';
 import 'package:familydirectory/core/domain/model/session.dart';
@@ -17,7 +18,7 @@ class AuthService {
 
   Future<Session?> restore() => _store.read();
 
-  Future<DateTime> requestOtp(PhoneNumber phone) => _auth.requestOtp(phone);
+  Future<OtpChallenge> requestOtp(PhoneNumber phone) => _auth.requestOtp(phone);
 
   Future<Session> verifyOtp(PhoneNumber phone, OtpCode code) async {
     final device = await _store.readOrCreateDevice();
@@ -43,7 +44,7 @@ class AuthService {
 
   Future<Device> currentDevice() => _store.readOrCreateDevice();
 
-  Future<DateTime> requestAccountDeletionOtp(PhoneNumber phone) =>
+  Future<OtpChallenge> requestAccountDeletionOtp(PhoneNumber phone) =>
       _auth.requestAccountDeletionOtp(phone);
 
   /// Supprime le compte côté serveur (retire le numéro, garde la fiche), puis

@@ -1,5 +1,6 @@
 import 'package:familydirectory/core/domain/exceptions/auth.exception.dart';
 import 'package:familydirectory/core/domain/model/device.dart';
+import 'package:familydirectory/core/domain/model/otp_challenge.dart';
 import 'package:familydirectory/core/domain/model/otp_code.dart';
 import 'package:familydirectory/core/domain/model/phone_number.dart';
 import 'package:familydirectory/core/domain/model/session.dart';
@@ -14,11 +15,11 @@ class InMemoryAuthRepository implements AuthRepository {
     : _backend = backend ?? InMemoryBackend.instance;
 
   @override
-  Future<DateTime> requestOtp(PhoneNumber phone) async {
+  Future<OtpChallenge> requestOtp(PhoneNumber phone) async {
     if (phone != PhoneNumber.parse(InMemoryBackend.demoPhone)) {
       throw const UnknownPhoneNumberException();
     }
-    return DateTime.now().add(const Duration(minutes: 5));
+    return _challenge();
   }
 
   @override
@@ -36,12 +37,20 @@ class InMemoryAuthRepository implements AuthRepository {
   Future<void> logout(Session session) async {}
 
   @override
-  Future<DateTime> requestAccountDeletionOtp(PhoneNumber phone) async {
+  Future<OtpChallenge> requestAccountDeletionOtp(PhoneNumber phone) async {
     if (phone != PhoneNumber.parse(InMemoryBackend.demoPhone)) {
       throw const UnknownPhoneNumberException();
     }
-    return DateTime.now().add(const Duration(minutes: 5));
+    return _challenge();
   }
+
+  /// Le même délai de renvoi qu'en production : le relecteur du store doit voir
+  /// le décompte. Annoncé sans être imposé — la démo n'envoie aucun SMS, donc
+  /// rien à protéger, et un renvoi anticipé ne casse rien.
+  OtpChallenge _challenge() => OtpChallenge(
+    expiresAt: DateTime.now().add(const Duration(minutes: 5)),
+    resendAfter: OtpChallenge.defaultResendAfter,
+  );
 
   @override
   Future<void> confirmAccountDeletion(PhoneNumber phone, OtpCode code) async {

@@ -34,9 +34,10 @@ void main() {
 
   final demoPhone = PhoneNumber.parse(InMemoryBackend.demoPhone);
 
-  test('requestAccountDeletionOtp renvoie une expiration future', () async {
-    final expiresAt = await auth.requestAccountDeletionOtp(demoPhone);
-    expect(expiresAt.isAfter(DateTime.now()), isTrue);
+  test('requestAccountDeletionOtp renvoie une expiration future et un délai de renvoi', () async {
+    final challenge = await auth.requestAccountDeletionOtp(demoPhone);
+    expect(challenge.expiresAt.isAfter(DateTime.now()), isTrue);
+    expect(challenge.resendAfter, const Duration(seconds: 60));
   });
 
   test('requestAccountDeletionOtp refuse un numéro inconnu', () async {
