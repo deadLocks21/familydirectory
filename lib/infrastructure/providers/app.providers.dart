@@ -1,6 +1,7 @@
 import 'package:familydirectory/core/domain/model/enums.dart';
 import 'package:familydirectory/infrastructure/geocoding/mapbox_geocoding.service.dart';
 import 'package:familydirectory/infrastructure/in_memory/in_memory_backend.dart';
+import 'package:flutter/foundation.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 part 'app.providers.g.dart';
@@ -54,6 +55,21 @@ MapboxGeocodingService mapboxGeocoding(Ref ref) =>
 @Riverpod(keepAlive: true)
 String appVersion(Ref ref) =>
     const String.fromEnvironment('APP_VERSION', defaultValue: '1.0.0');
+
+/// Observation d'un **pair** super admin (BRIEF §10.4) — outil de mise au point.
+///
+/// Deux verrous qui doivent tomber ensemble, et qu'on ne peut pas confondre :
+/// - **ici, à la compilation** — `--dart-define=IMPERSONATE_SUPER_ADMINS=true`,
+///   et uniquement en debug : un binaire de release compilé par mégarde avec le
+///   define n'ouvre rien, donc rien ne part vers les stores par accident ;
+/// - **côté serveur** — la colonne `can_impersonate_super_admin` de la fiche,
+///   qui ne s'accorde qu'en ligne de commande (`bun run person:set-impersonation`).
+///
+/// Ce provider ne fait tomber que le premier. Un build de debug ne se donne
+/// donc aucun droit : sans le second, l'API répond 403 comme pour tout le monde.
+@Riverpod(keepAlive: true)
+bool superAdminImpersonationEnabled(Ref ref) =>
+    kDebugMode && const bool.fromEnvironment('IMPERSONATE_SUPER_ADMINS');
 
 /// Mode du super admin (normal ↔ super), piloté depuis Réglages (BRIEF §8.4).
 @Riverpod(keepAlive: true)

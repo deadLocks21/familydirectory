@@ -728,6 +728,7 @@ Un super admin peut regarder l'app **avec la vue d'une autre personne**, en lect
 - **Cache** : `DirectoryService.loadView(useCache: false)` pendant une observation — le cache drift appartient à la personne connectée, sur son appareil. Sans réseau, une observation n'a donc pas lieu.
 - **`egocentricView` / `adminPersons`** observent `impersonationProvider` : entrer ou sortir recharge la vue, sinon l'écran mélangerait les deux.
 - **401 pendant une observation** = jeton court expiré ⇒ on retombe sur la session réelle au lieu de déconnecter.
+- **Observer un pair super admin** (mise au point) : deux verrous indépendants, et il faut les deux. `superAdminImpersonationEnabledProvider` (`infrastructure/providers/app.providers.dart`) = `kDebugMode && bool.fromEnvironment('IMPERSONATE_SUPER_ADMINS')` — le `kDebugMode` garantit qu'un binaire de release compilé par mégarde avec le define n'ouvre rien ; et `SelfPerson.canImpersonateSuperAdmin`, servi par l'API, que seule la ligne de commande pose. L'app ne s'accorde donc aucun droit : sans le second, le serveur répond 403 comme à tout le monde. Écrans concernés : `ui/pages/settings/settings.page.dart` (la section, sous la bascule de mode) → `ui/pages/admin/super_admin_impersonation_sheet.dart` (le choix du pair, alimenté par `superAdminPeersProvider`, toujours chargé en mode `super`), et le « Voir l'app comme … » de `admin_person_sheet.dart` qui cesse d'écarter les pairs.
 
 ---
 

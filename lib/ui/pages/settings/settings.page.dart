@@ -5,6 +5,7 @@ import 'package:familydirectory/infrastructure/auth/providers/auth.providers.dar
 import 'package:familydirectory/infrastructure/connectivity/providers/connectivity.providers.dart';
 import 'package:familydirectory/infrastructure/providers/app.providers.dart';
 import 'package:familydirectory/ui/pages/admin/impersonation_actions.dart';
+import 'package:familydirectory/ui/pages/admin/super_admin_impersonation_sheet.dart';
 import 'package:familydirectory/ui/pages/life_events/life_events_sheet.dart';
 import 'package:familydirectory/ui/router/app_router.dart';
 import 'package:familydirectory/ui/theme/app_colors.dart';
@@ -27,6 +28,12 @@ class SettingsPage extends ConsumerWidget {
     final isSuperAdmin = me?.role == Role.superAdmin;
     final isAdmin = isSuperAdmin || me?.role == Role.admin;
     final online = ref.watch(connectivityStatusProvider).value ?? true;
+    // Observer un pair super admin : deux verrous, et il faut les deux. Le build
+    // (--dart-define, debug seulement) et le droit posé sur la fiche, côté
+    // serveur. Hors mise au point, cette section n'existe pour personne.
+    final canObservePeers =
+        ref.watch(superAdminImpersonationEnabledProvider) &&
+        (me?.canImpersonateSuperAdmin ?? false);
     // En observation, tout ce qui écrit ou engage le compte réel disparaît :
     // le serveur les refuse déjà, les afficher ne ferait que promettre en vain.
     final canAct = online && !impersonating;
@@ -138,6 +145,35 @@ class SettingsPage extends ConsumerWidget {
                 onChanged: (_) => ref.read(adminModeControllerProvider.notifier).toggle(),
               ),
             ),
+          // Observation d'un pair (BRIEF §10.4) — sous la bascule de mode, avec
+          // laquelle elle forme les réglages propres au super admin. Absente en
+          // observation, comme tout ce qui engage le compte réel : c'est le
+          // super admin qui observe, jamais la personne observée.
+          if (isSuperAdmin && !impersonating && canObservePeers) ...[
+            const SizedBox(height: 16),
+            Card(
+              color: colors.surface,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(18),
+                side: BorderSide(color: colors.outline),
+              ),
+              child: ListTile(
+                leading: Icon(Icons.supervisor_account_outlined, color: colors.accent),
+                title: const Text('Observer un autre super admin'),
+                subtitle: Text(
+                  online
+                      ? 'Build de mise au point — sa vue, en lecture seule'
+                      : 'Hors ligne — rien à observer',
+                  style: TextStyle(color: colors.textMuted),
+                ),
+                trailing: const Icon(Icons.chevron_right),
+                enabled: online,
+                onTap: online
+                    ? () => showSuperAdminImpersonationSheet(context, ref)
+                    : null,
+              ),
+            ),
+          ],
           const SizedBox(height: 16),
           // En observation, la seule sortie proposée ici est le retour à soi :
           // « se déconnecter » déconnecterait le super admin, et « supprimer

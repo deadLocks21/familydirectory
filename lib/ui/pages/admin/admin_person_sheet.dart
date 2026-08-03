@@ -38,8 +38,14 @@ class _AdminPersonSheet extends ConsumerWidget {
     final me = ref.watch(viewerPersonProvider);
     final isSuperAdmin = me?.role == Role.superAdmin;
     final isMe = me?.id == person.id;
-    // Observer un pair super admin est refusé côté serveur : ne pas le proposer.
-    final canObserve = isSuperAdmin && !isMe && person.role != Role.superAdmin;
+    // Observer un pair super admin est refusé côté serveur — sauf build de mise
+    // au point ET droit posé sur la fiche (BRIEF §10.4). Hors de ce cas, ne pas
+    // le proposer : ce serait promettre un 403.
+    final canObservePeer =
+        ref.watch(superAdminImpersonationEnabledProvider) &&
+        (me?.canImpersonateSuperAdmin ?? false);
+    final canObserve =
+        isSuperAdmin && !isMe && (person.role != Role.superAdmin || canObservePeer);
     final view = ref.watch(egocentricViewProvider).value;
     final asPerson = view?.persons.where((p) => p.id == person.id).firstOrNull;
 

@@ -522,6 +522,71 @@ final class AdminPersonsProvider
 
 String _$adminPersonsHash() => r'6d5582804ccbf2c9ff9157540df23137d99e68d1';
 
+/// Les **pairs** super admins observables (BRIEF §10.4), soi excepté.
+///
+/// Toujours chargés en mode `super`, quel que soit le mode courant : un pair
+/// peut très bien se trouver hors du voisinage, et le mode « normal » ne fait
+/// que prévisualiser une vue bornée — il ne doit pas amputer la liste.
+///
+/// Ne sert qu'au geste de mise au point des réglages, qui n'apparaît que si le
+/// build le permet et si le serveur en a donné le droit.
+
+@ProviderFor(superAdminPeers)
+final superAdminPeersProvider = SuperAdminPeersProvider._();
+
+/// Les **pairs** super admins observables (BRIEF §10.4), soi excepté.
+///
+/// Toujours chargés en mode `super`, quel que soit le mode courant : un pair
+/// peut très bien se trouver hors du voisinage, et le mode « normal » ne fait
+/// que prévisualiser une vue bornée — il ne doit pas amputer la liste.
+///
+/// Ne sert qu'au geste de mise au point des réglages, qui n'apparaît que si le
+/// build le permet et si le serveur en a donné le droit.
+
+final class SuperAdminPeersProvider
+    extends
+        $FunctionalProvider<
+          AsyncValue<List<SelfPerson>>,
+          List<SelfPerson>,
+          FutureOr<List<SelfPerson>>
+        >
+    with $FutureModifier<List<SelfPerson>>, $FutureProvider<List<SelfPerson>> {
+  /// Les **pairs** super admins observables (BRIEF §10.4), soi excepté.
+  ///
+  /// Toujours chargés en mode `super`, quel que soit le mode courant : un pair
+  /// peut très bien se trouver hors du voisinage, et le mode « normal » ne fait
+  /// que prévisualiser une vue bornée — il ne doit pas amputer la liste.
+  ///
+  /// Ne sert qu'au geste de mise au point des réglages, qui n'apparaît que si le
+  /// build le permet et si le serveur en a donné le droit.
+  SuperAdminPeersProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'superAdminPeersProvider',
+        isAutoDispose: true,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$superAdminPeersHash();
+
+  @$internal
+  @override
+  $FutureProviderElement<List<SelfPerson>> $createElement(
+    $ProviderPointer pointer,
+  ) => $FutureProviderElement(pointer);
+
+  @override
+  FutureOr<List<SelfPerson>> create(Ref ref) {
+    return superAdminPeers(ref);
+  }
+}
+
+String _$superAdminPeersHash() => r'cc793cd244061f2f864703ae9e729cd1fbdbee63';
+
 @ProviderFor(calendarService)
 final calendarServiceProvider = CalendarServiceProvider._();
 

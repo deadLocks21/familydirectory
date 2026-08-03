@@ -409,7 +409,7 @@ final class SessionControllerProvider
   }
 }
 
-String _$sessionControllerHash() => r'426b203c58d53579f3ace7b9e328be6a5229836b';
+String _$sessionControllerHash() => r'5441cd3a59665820e414ca278a7d59e2ff513f2f';
 
 /// Pilote unique des transitions de session (ARCHITECTURE §8.2).
 

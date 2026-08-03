@@ -1,5 +1,6 @@
 import 'package:dio/dio.dart';
 import 'package:familydirectory/core/application/dtos/session_state.dart';
+import 'package:familydirectory/core/domain/model/self_person.dart';
 import 'package:familydirectory/core/domain/model/session.dart';
 import 'package:familydirectory/infrastructure/auth/providers/auth.providers.dart';
 import 'package:familydirectory/infrastructure/auth/providers/impersonation.providers.dart';
@@ -7,6 +8,7 @@ import 'package:familydirectory/infrastructure/connectivity/connectivity_plus.se
 import 'package:familydirectory/infrastructure/connectivity/providers/connectivity.providers.dart';
 import 'package:familydirectory/infrastructure/http/impersonation.interceptor.dart';
 import 'package:familydirectory/infrastructure/in_memory/in_memory_backend.dart';
+import 'package:familydirectory/infrastructure/providers/app.providers.dart';
 import 'package:familydirectory/ui/pages/settings/settings.page.dart';
 import 'package:familydirectory/ui/theme/app_colors.dart';
 import 'package:familydirectory/ui/widgets/impersonation_banner.dart';
@@ -32,10 +34,15 @@ class _SpyAdapter implements HttpClientAdapter {
 }
 
 /// Session démo authentifiée (le super admin « Tim »).
-Future<ProviderContainer> _authenticated() async {
+///
+/// `peerObservationBuild` simule le `--dart-define` qui ouvre l'observation d'un
+/// pair : le provider le lit à la compilation, un test ne peut que le surcharger.
+Future<ProviderContainer> _authenticated({bool peerObservationBuild = false}) async {
   final container = ProviderContainer(
     overrides: [
       connectivityServiceProvider.overrideWithValue(const AlwaysOnlineConnectivityService()),
+      if (peerObservationBuild)
+        superAdminImpersonationEnabledProvider.overrideWithValue(true),
     ],
   );
   addTearDown(container.dispose);
@@ -222,6 +229,55 @@ void main() {
       expect(find.text('Se déconnecter'), findsNothing);
       expect(find.text('Supprimer mon compte'), findsNothing);
       expect(find.textContaining('Quitter la vue'), findsOneWidget);
+    });
+  });
+
+  // Observer un **pair** super admin (BRIEF §10.4) : deux verrous indépendants,
+  // et il faut les deux. Ces tests couvrent le côté app — le build ; le refus
+  // par défaut du serveur est couvert par `api/tests/impersonation.test.ts`.
+  group('observer un pair super admin', () {
+    /// Pose le droit sur la fiche du super admin connecté. Le jumeau démo n'a
+    /// pas de geste pour ça (côté serveur, c'est de la ligne de commande) : on
+    /// réécrit donc `me`, ce que `reset()` défait avant chaque test.
+    void grantPeerRight() {
+      final backend = InMemoryBackend.instance;
+      backend.me = SelfPerson.fromJson({
+        ...backend.me.toJson(),
+        'can_impersonate_super_admin': true,
+      });
+    }
+
+    testWidgets('absente d’un build ordinaire, même avec le droit', (tester) async {
+      grantPeerRight();
+      final container = await _authenticated();
+      await _pump(tester, container, const SettingsPage());
+
+      // On est bien le super admin — c'est le build, et lui seul, qui manque.
+      expect(find.text('Mode super admin'), findsOneWidget);
+      expect(find.text('Observer un autre super admin'), findsNothing);
+    });
+
+    testWidgets('le build seul ne suffit pas : sans le droit, rien', (tester) async {
+      final container = await _authenticated(peerObservationBuild: true);
+      await _pump(tester, container, const SettingsPage());
+
+      expect(find.text('Observer un autre super admin'), findsNothing);
+    });
+
+    testWidgets('build + droit : la section paraît, et s’efface en observation', (tester) async {
+      grantPeerRight();
+      final container = await _authenticated(peerObservationBuild: true);
+      await _pump(tester, container, const SettingsPage());
+
+      expect(find.text('Observer un autre super admin'), findsOneWidget);
+
+      // Une fois dans la vue de quelqu'un d'autre, la section disparaît comme
+      // tout ce qui engage le compte réel : c'est le super admin qui observe.
+      _observe(container, personId: _someoneElse(container));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 200));
+
+      expect(find.text('Observer un autre super admin'), findsNothing);
     });
   });
 }

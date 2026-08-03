@@ -124,6 +124,25 @@ Future<List<SelfPerson>> adminPersons(Ref ref) {
   return ref.watch(adminServiceProvider).loadPersons(mode: mode);
 }
 
+/// Les **pairs** super admins observables (BRIEF §10.4), soi excepté.
+///
+/// Toujours chargés en mode `super`, quel que soit le mode courant : un pair
+/// peut très bien se trouver hors du voisinage, et le mode « normal » ne fait
+/// que prévisualiser une vue bornée — il ne doit pas amputer la liste.
+///
+/// Ne sert qu'au geste de mise au point des réglages, qui n'apparaît que si le
+/// build le permet et si le serveur en a donné le droit.
+@riverpod
+Future<List<SelfPerson>> superAdminPeers(Ref ref) async {
+  final me = ref.watch(viewerPersonProvider);
+  final persons = await ref
+      .watch(adminServiceProvider)
+      .loadPersons(mode: AdminMode.superView);
+  return persons
+      .where((p) => p.role == Role.superAdmin && p.id != me?.id)
+      .toList();
+}
+
 @riverpod
 CalendarService calendarService(Ref ref) =>
     CalendarService(ref.watch(calendarRepositoryProvider));

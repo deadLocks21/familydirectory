@@ -11,6 +11,11 @@ class SelfPerson {
   final DateTime? deathDate;
   final String? phoneNumber;
   final Role role;
+
+  /// Droit d'observer un **pair** super admin (BRIEF §10.4). Faux partout par
+  /// défaut, et accordé fiche par fiche en ligne de commande : l'app ne fait que
+  /// le lire, elle ne sait pas le poser.
+  final bool canImpersonateSuperAdmin;
   final bool claimed;
   final String? photoUrl;
   final String? householdId;
@@ -22,6 +27,7 @@ class SelfPerson {
     required this.gender,
     required this.role,
     required this.claimed,
+    this.canImpersonateSuperAdmin = false,
     this.maidenName,
     this.birthDate,
     this.deathDate,
@@ -42,6 +48,7 @@ class SelfPerson {
     deathDate: _date(json['death_date'] as String?),
     phoneNumber: json['phone_number'] as String?,
     role: Role.fromWire(json['role'] as String?),
+    canImpersonateSuperAdmin: json['can_impersonate_super_admin'] as bool? ?? false,
     claimed: json['claimed'] as bool? ?? false,
     photoUrl: json['photo_url'] as String?,
     householdId: json['household_id'] as String?,
@@ -57,6 +64,7 @@ class SelfPerson {
     'death_date': _dateStr(deathDate),
     'phone_number': phoneNumber,
     'role': role.wire,
+    'can_impersonate_super_admin': canImpersonateSuperAdmin,
     'claimed': claimed,
     'photo_url': photoUrl,
     'household_id': householdId,
